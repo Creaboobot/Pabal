@@ -37,8 +37,22 @@ export function findFirstActiveMembershipForUser(
       role: true,
       tenant: true,
     },
-    orderBy: {
-      createdAt: "asc",
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  });
+}
+
+export function findFirstMembershipStateForUser(
+  userId: string,
+  db: MembershipClient = prisma,
+) {
+  return db.membership.findFirst({
+    where: {
+      userId,
     },
+    select: {
+      id: true,
+      status: true,
+    },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
 }

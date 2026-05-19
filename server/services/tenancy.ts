@@ -4,6 +4,7 @@ import { prisma } from "@/server/db/prisma";
 import {
   findActiveMembershipForUser,
   findFirstActiveMembershipForUser,
+  findFirstMembershipStateForUser,
 } from "@/server/repositories/memberships";
 import { writeAuditLog } from "@/server/services/audit-log";
 import { ensureFoundationRoles } from "@/server/services/roles";
@@ -24,6 +25,13 @@ export class UserTenantRequiredError extends Error {
   }
 }
 
+export class UnknownTenantUserError extends Error {
+  constructor() {
+    super("Cannot create a default tenant for an unknown user");
+    this.name = "UnknownTenantUserError";
+  }
+}
+
 export type TenantContext = {
   userId: string;
   tenantId: string;
@@ -37,6 +45,14 @@ export type EnsureDefaultTenantInput = {
   name?: string | null | undefined;
   actorUserId?: string | null | undefined;
 };
+
+export type ResolveTenantContextForSessionInput = EnsureDefaultTenantInput & {
+  activeTenantId?: string | null | undefined;
+};
+
+type TenantMembership = NonNullable<
+  Awaited<ReturnType<typeof findFirstActiveMembershipForUser>>
+>;
 
 function isRetryablePrismaError(error: unknown) {
   return (
@@ -65,6 +81,18 @@ export function buildDefaultTenantSlug(input: EnsureDefaultTenantInput) {
   return `${base}-${suffix}`.slice(0, 96);
 }
 
+function tenantContextFromMembership(
+  userId: string,
+  membership: TenantMembership,
+) {
+  return {
+    userId,
+    tenantId: membership.tenantId,
+    roleKey: membership.role.key,
+    tenantName: membership.tenant.name,
+  } satisfies TenantContext;
+}
+
 export async function getDefaultTenantContextForUser(userId: string) {
   const membership = await findFirstActiveMembershipForUser(userId);
 
@@ -72,12 +100,7 @@ export async function getDefaultTenantContextForUser(userId: string) {
     return null;
   }
 
-  return {
-    userId,
-    tenantId: membership.tenantId,
-    roleKey: membership.role.key,
-    tenantName: membership.tenant.name,
-  } satisfies TenantContext;
+  return tenantContextFromMembership(userId, membership);
 }
 
 export async function requireTenantAccess(input: {
@@ -96,6 +119,53 @@ export async function requireTenantAccess(input: {
     roleKey: membership.role.key,
     tenantName: membership.tenant.name,
   } satisfies TenantContext;
+}
+
+export async function resolveTenantContextForSession(
+  input: ResolveTenantContextForSessionInput,
+) {
+  if (input.activeTenantId) {
+    try {
+      return await requireTenantAccess({
+        userId: input.userId,
+        tenantId: input.activeTenantId,
+      });
+    } catch (error) {
+      if (!(error instanceof TenantAccessDeniedError)) {
+        throw error;
+      }
+    }
+  }
+
+  const existingContext = await getDefaultTenantContextForUser(input.userId);
+
+  if (existingContext) {
+    return existingContext;
+  }
+
+  const existingMembership = await findFirstMembershipStateForUser(input.userId);
+
+  if (existingMembership) {
+    return null;
+  }
+
+  try {
+    return await ensureDefaultTenantForUser({
+      userId: input.userId,
+      email: input.email,
+      name: input.name,
+      actorUserId: input.actorUserId,
+    });
+  } catch (error) {
+    if (
+      error instanceof UnknownTenantUserError ||
+      error instanceof UserTenantRequiredError
+    ) {
+      return null;
+    }
+
+    throw error;
+  }
 }
 
 export async function ensureDefaultTenantForUser(
@@ -118,7 +188,7 @@ export async function ensureDefaultTenantForUser(
           });
 
           if (!user) {
-            throw new Error("Cannot create a default tenant for an unknown user");
+            throw new UnknownTenantUserError();
           }
 
           const ownerRole = await tx.role.findUniqueOrThrow({
@@ -210,12 +280,11 @@ export async function ensureDefaultTenantForUser(
             },
           });
 
-          return {
-            userId: user.id,
-            tenantId: membership.tenantId,
-            roleKey: membership.role.key,
-            tenantName: membership.tenant.name,
-          } satisfies TenantContext;
+          if (membership.status !== "ACTIVE") {
+            throw new UserTenantRequiredError(user.id);
+          }
+
+          return tenantContextFromMembership(user.id, membership);
         },
         {
           isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
