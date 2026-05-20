@@ -29,8 +29,13 @@ export async function seedAIVoiceReadinessDemoData(db: SeedClient) {
       updatedByUserId: userId,
     },
     update: {
+      tenantId,
       status: "TRANSCRIBED",
       title: "Post-meeting MBSE follow-up note",
+      personId: "demo-person-peter",
+      companyId: "demo-company-vestas-energy",
+      meetingId: "demo-meeting-mbse-readiness",
+      noteId: "demo-note-meeting-mbse",
       transcriptText:
         "Peter still needs practical examples for the MBSE agenda. Follow up with a concise outline and mention Laura can help shape it.",
       editedTranscriptText:
@@ -38,6 +43,9 @@ export async function seedAIVoiceReadinessDemoData(db: SeedClient) {
       language: "en",
       transcriptConfidence: 0.82,
       audioRetentionStatus: "NOT_STORED",
+      audioStorageKey: null,
+      archivedAt: null,
+      createdByUserId: userId,
       updatedByUserId: userId,
     },
   });
@@ -62,12 +70,19 @@ export async function seedAIVoiceReadinessDemoData(db: SeedClient) {
       updatedByUserId: userId,
     },
     update: {
+      tenantId,
+      voiceNoteId: voiceNote.id,
       mentionText: "Peter",
       mentionType: "PERSON",
+      startChar: 0,
+      endChar: 5,
       resolvedEntityType: "PERSON",
       resolvedEntityId: "demo-person-peter",
       confidence: 0.9,
       requiresUserConfirmation: false,
+      confirmedByUserId: userId,
+      confirmedAt: new Date("2026-02-03T12:00:00.000Z"),
+      createdByUserId: userId,
       updatedByUserId: userId,
     },
   });
@@ -93,14 +108,25 @@ export async function seedAIVoiceReadinessDemoData(db: SeedClient) {
       createdByUserId: userId,
     },
     update: {
+      tenantId,
       proposalType: "VOICE_NOTE_EXTRACTION",
       status: "PENDING_REVIEW",
+      sourceNoteId: "demo-note-meeting-mbse",
+      sourceMeetingId: "demo-meeting-mbse-readiness",
+      sourceVoiceNoteId: voiceNote.id,
+      targetEntityType: "NEED",
+      targetEntityId: "demo-need-mbse-practical-training",
       title: "Proposed MBSE follow-up updates",
       summary:
         "Readiness record showing how a future AI extraction could propose updates from a voice note.",
       explanation:
         "The voice note reiterates Peter's need and suggests a follow-up, but this seed does not apply any mutation.",
       confidence: 0.81,
+      reviewedByUserId: null,
+      reviewedAt: null,
+      reviewNote: null,
+      archivedAt: null,
+      createdByUserId: userId,
     },
   });
 
@@ -124,8 +150,12 @@ export async function seedAIVoiceReadinessDemoData(db: SeedClient) {
       createdByUserId: userId,
     },
     update: {
+      tenantId,
+      aiProposalId: aiProposal.id,
       actionType: "UPDATE",
       status: "PENDING_REVIEW",
+      targetEntityType: "NEED",
+      targetEntityId: "demo-need-mbse-practical-training",
       proposedPatch: {
         description:
           "Peter needs practical MBSE training examples and a concise agenda outline.",
@@ -133,6 +163,11 @@ export async function seedAIVoiceReadinessDemoData(db: SeedClient) {
       explanation:
         "The future proposal would update the need description only after user review.",
       confidence: 0.81,
+      reviewedByUserId: null,
+      reviewedAt: null,
+      reviewNote: null,
+      archivedAt: null,
+      createdByUserId: userId,
     },
   });
 
@@ -156,8 +191,12 @@ export async function seedAIVoiceReadinessDemoData(db: SeedClient) {
       createdByUserId: userId,
     },
     update: {
+      tenantId,
+      aiProposalId: aiProposal.id,
       actionType: "UPDATE",
       status: "PENDING_REVIEW",
+      targetEntityType: "TASK",
+      targetEntityId: "demo-task-follow-up-peter-mbse-agenda",
       proposedPatch: {
         whyNowRationale:
           "The voice note confirms Peter still needs a practical agenda outline.",
@@ -165,6 +204,11 @@ export async function seedAIVoiceReadinessDemoData(db: SeedClient) {
       explanation:
         "The future proposal would enrich the task rationale only after approval.",
       confidence: 0.79,
+      reviewedByUserId: null,
+      reviewedAt: null,
+      reviewNote: null,
+      archivedAt: null,
+      createdByUserId: userId,
     },
   });
 
@@ -221,9 +265,15 @@ export async function seedAIVoiceReadinessDemoData(db: SeedClient) {
           createdByUserId: userId,
         },
         update: {
+          tenantId,
+          sourceEntityType: sourceReference.sourceEntityType,
+          sourceEntityId: sourceReference.sourceEntityId,
+          targetEntityType: sourceReference.targetEntityType,
+          targetEntityId: sourceReference.targetEntityId,
           label: sourceReference.label,
           reason: sourceReference.reason,
           confidence: sourceReference.confidence,
+          createdByUserId: userId,
         },
       }),
     ),

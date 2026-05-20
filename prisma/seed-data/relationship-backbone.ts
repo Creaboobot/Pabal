@@ -1,6 +1,11 @@
 import { type Prisma, type PrismaClient, type RoleKey } from "@prisma/client";
 
+import { upsertDemoMeetingParticipant } from "./meeting-participants";
+
 type SeedClient = PrismaClient | Prisma.TransactionClient;
+
+const demoUserEmail = "demo@pobal.local";
+const demoTenantSlug = "demo-workspace";
 
 const roles: Array<{
   key: RoleKey;
@@ -48,28 +53,79 @@ export async function seedRelationshipBackboneDemoData(db: SeedClient) {
   await seedFoundationRoles(db);
 
   const user = await db.user.upsert({
-    where: { email: "demo@pobal.local" },
+    where: { email: demoUserEmail },
     create: {
       id: "demo-user-pobal",
-      email: "demo@pobal.local",
+      email: demoUserEmail,
       emailVerified: new Date("2026-01-01T00:00:00.000Z"),
       name: "Demo User",
     },
     update: {
       name: "Demo User",
+      emailVerified: new Date("2026-01-01T00:00:00.000Z"),
     },
   });
 
+  const existingDefaultTenant = await db.tenant.findUnique({
+    where: { defaultForUserId: user.id },
+    select: {
+      id: true,
+      slug: true,
+    },
+  });
+
+  if (
+    existingDefaultTenant &&
+    existingDefaultTenant.slug !== demoTenantSlug
+  ) {
+    throw new Error(
+      `Cannot seed deterministic demo workspace because ${demoUserEmail} already has non-demo default tenant ${existingDefaultTenant.slug}. Use a disposable local database or remove that explicit conflict.`,
+    );
+  }
+
+  const existingDemoTenant = await db.tenant.findUnique({
+    where: { slug: demoTenantSlug },
+    select: {
+      id: true,
+      defaultForUserId: true,
+      memberships: {
+        select: {
+          userId: true,
+        },
+      },
+    },
+  });
+
+  if (
+    existingDemoTenant?.defaultForUserId &&
+    existingDemoTenant.defaultForUserId !== user.id
+  ) {
+    throw new Error(
+      `Cannot seed deterministic demo workspace because ${demoTenantSlug} is already assigned to another user. Use a disposable local database or remove that explicit conflict.`,
+    );
+  }
+
+  const nonDemoMembership = existingDemoTenant?.memberships.find(
+    (membership) => membership.userId !== user.id,
+  );
+
+  if (nonDemoMembership) {
+    throw new Error(
+      `Cannot seed deterministic demo workspace because ${demoTenantSlug} already has a membership for another user. Use a disposable local database or remove that explicit conflict.`,
+    );
+  }
+
   const tenant = await db.tenant.upsert({
-    where: { slug: "demo-workspace" },
+    where: { slug: demoTenantSlug },
     create: {
       id: "demo-tenant-workspace",
       name: "Demo Workspace",
-      slug: "demo-workspace",
+      slug: demoTenantSlug,
       defaultForUserId: user.id,
     },
     update: {
       name: "Demo Workspace",
+      defaultForUserId: user.id,
     },
   });
 
@@ -125,11 +181,14 @@ export async function seedRelationshipBackboneDemoData(db: SeedClient) {
           updatedByUserId: user.id,
         },
         update: {
+          tenantId: tenant.id,
           name: company.name,
           normalizedName: company.normalizedName,
           website: company.website,
           industry: company.industry,
           description: company.description,
+          archivedAt: null,
+          createdByUserId: user.id,
           updatedByUserId: user.id,
         },
       }),
@@ -190,6 +249,7 @@ export async function seedRelationshipBackboneDemoData(db: SeedClient) {
           updatedByUserId: user.id,
         },
         update: {
+          tenantId: tenant.id,
           displayName: person.displayName,
           firstName: person.firstName,
           lastName: person.lastName,
@@ -197,6 +257,8 @@ export async function seedRelationshipBackboneDemoData(db: SeedClient) {
           jobTitle: person.jobTitle,
           relationshipStatus: person.relationshipStatus,
           relationshipTemperature: person.relationshipTemperature,
+          archivedAt: null,
+          createdByUserId: user.id,
           updatedByUserId: user.id,
         },
       }),
@@ -249,9 +311,14 @@ export async function seedRelationshipBackboneDemoData(db: SeedClient) {
           updatedByUserId: user.id,
         },
         update: {
+          tenantId: tenant.id,
+          personId: affiliation.personId,
+          companyId: affiliation.companyId,
           affiliationTitle: affiliation.affiliationTitle,
           department: affiliation.department,
           isPrimary: affiliation.isPrimary,
+          archivedAt: null,
+          createdByUserId: user.id,
           updatedByUserId: user.id,
         },
       }),
@@ -269,12 +336,20 @@ export async function seedRelationshipBackboneDemoData(db: SeedClient) {
       location: "Microsoft Teams",
       summary: "Discussed practical MBSE training examples and next steps.",
       primaryCompanyId: "demo-company-vestas-energy",
+      archivedAt: null,
       createdByUserId: user.id,
       updatedByUserId: user.id,
     },
     update: {
+      tenantId: tenant.id,
       title: "MBSE training readiness discussion",
+      occurredAt: new Date("2026-02-03T10:00:00.000Z"),
+      endedAt: new Date("2026-02-03T10:45:00.000Z"),
+      location: "Microsoft Teams",
       summary: "Discussed practical MBSE training examples and next steps.",
+      primaryCompanyId: "demo-company-vestas-energy",
+      archivedAt: null,
+      createdByUserId: user.id,
       updatedByUserId: user.id,
     },
   });
@@ -300,21 +375,12 @@ export async function seedRelationshipBackboneDemoData(db: SeedClient) {
 
   await Promise.all(
     participants.map((participant) =>
-      db.meetingParticipant.upsert({
-        where: { id: participant.id },
-        create: {
-          ...participant,
-          tenantId: tenant.id,
-          meetingId: "demo-meeting-mbse-readiness",
-          createdByUserId: user.id,
-          updatedByUserId: user.id,
-        },
-        update: {
-          participantRole: participant.participantRole,
-          nameSnapshot: participant.nameSnapshot,
-          emailSnapshot: participant.emailSnapshot,
-          updatedByUserId: user.id,
-        },
+      upsertDemoMeetingParticipant(db, {
+        ...participant,
+        tenantId: tenant.id,
+        meetingId: "demo-meeting-mbse-readiness",
+        createdByUserId: user.id,
+        updatedByUserId: user.id,
       }),
     ),
   );
@@ -358,10 +424,16 @@ export async function seedRelationshipBackboneDemoData(db: SeedClient) {
           updatedByUserId: user.id,
         },
         update: {
+          tenantId: tenant.id,
           body: note.body,
           summary: note.summary,
           noteType: note.noteType,
           sensitivity: note.sensitivity,
+          meetingId: "meetingId" in note ? note.meetingId : null,
+          personId: "personId" in note ? note.personId : null,
+          companyId: "companyId" in note ? note.companyId : null,
+          archivedAt: null,
+          createdByUserId: user.id,
           updatedByUserId: user.id,
         },
       }),
@@ -401,9 +473,15 @@ export async function seedRelationshipBackboneDemoData(db: SeedClient) {
           createdByUserId: user.id,
         },
         update: {
+          tenantId: tenant.id,
+          sourceEntityType: sourceReference.sourceEntityType,
+          sourceEntityId: sourceReference.sourceEntityId,
+          targetEntityType: sourceReference.targetEntityType,
+          targetEntityId: sourceReference.targetEntityId,
           label: sourceReference.label,
           reason: sourceReference.reason,
           confidence: sourceReference.confidence,
+          createdByUserId: user.id,
         },
       }),
     ),

@@ -72,7 +72,10 @@ capabilities, legacy internal introduction suggestion rows, review-only AI
 proposals, voice notes, source references, archived records, and safe audit
 events.
 
-The seed is idempotent and tenant-scoped. It uses synthetic `.example`-style
+The seed is idempotent and tenant-scoped. It identifies the local demo reviewer
+by `demo@pobal.local` and the review workspace by `demo-workspace`, so rerunning
+it can repair deterministic demo-owned records even when an older local seed
+used different internal user or tenant ids. It uses synthetic `.example`-style
 people and organisations, stores no raw audio, stores no provider responses, and
 does not call AI, transcription, Microsoft, LinkedIn, billing, or any external
 service.
@@ -182,11 +185,12 @@ real OpenAI, Microsoft Graph, LinkedIn, Stripe, or any external provider. Use
 point the smoke suite at a deliberately chosen local server.
 
 If seeded deep links return 404 locally, the database does not contain the
-deterministic V1 review records. Rerun the seed after migrations against a
-disposable local database. If an older local database fails the seed on an
-existing uniqueness conflict, prefer a fresh local database for review instead
-of changing seed logic; CI applies migrations and reseeds before the browser
-suite.
+deterministic V1 review records. Rerun the seed after migrations. The seed can
+repair deterministic demo-owned records and references, including older
+`demo@pobal.local` or `demo-workspace` rows with different internal ids. It does
+not safely normalize arbitrary old application data; if a non-demo row creates
+an unsafe uniqueness conflict, use a fresh disposable local database for review.
+CI applies migrations and reseeds before the browser suite.
 
 ## Voice Transcription And Review
 

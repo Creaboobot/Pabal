@@ -1,19 +1,16 @@
 import { type Prisma, type PrismaClient } from "@prisma/client";
 
 import { seedAIVoiceReadinessDemoData } from "./ai-voice-readiness";
+import { upsertDemoMeetingParticipant } from "./meeting-participants";
 
 type SeedClient = PrismaClient | Prisma.TransactionClient;
 
-const demoUserId = "demo-user-pobal";
-const demoTenantId = "demo-tenant-workspace";
-
-const userStamp = {
-  createdByUserId: demoUserId,
-  updatedByUserId: demoUserId,
-};
-
 export async function seedV1ReviewDemoData(db: SeedClient) {
   const { tenantId, userId } = await seedAIVoiceReadinessDemoData(db);
+  const userStamp = {
+    createdByUserId: userId,
+    updatedByUserId: userId,
+  };
 
   await db.tenant.update({
     where: { id: tenantId },
@@ -25,8 +22,10 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
   await db.person.update({
     where: { id: "demo-person-anna" },
     data: {
+      tenantId,
       linkedinUrl: "https://www.linkedin.com/in/anna-keller-demo",
       salesNavigatorUrl: "https://www.linkedin.com/sales/lead/demo-anna-keller",
+      createdByUserId: userId,
       updatedByUserId: userId,
     },
   });
@@ -34,7 +33,9 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
   await db.person.update({
     where: { id: "demo-person-peter" },
     data: {
+      tenantId,
       linkedinUrl: "https://www.linkedin.com/in/peter-hansen-demo",
+      createdByUserId: userId,
       updatedByUserId: userId,
     },
   });
@@ -101,12 +102,14 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           ...userStamp,
         },
         update: {
+          tenantId,
           name: company.name,
           normalizedName: company.normalizedName,
           website: company.website,
           industry: company.industry,
           description: company.description,
           archivedAt: "archivedAt" in company ? company.archivedAt : null,
+          createdByUserId: userId,
           updatedByUserId: userId,
         },
       }),
@@ -200,6 +203,7 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           updatedByUserId: userId,
         },
         update: {
+          tenantId,
           displayName: person.displayName,
           firstName: person.firstName,
           lastName: person.lastName,
@@ -210,6 +214,7 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           relationshipStatus: person.relationshipStatus,
           relationshipTemperature: person.relationshipTemperature,
           archivedAt: "archivedAt" in person ? person.archivedAt : null,
+          createdByUserId: userId,
           updatedByUserId: userId,
         },
       }),
@@ -278,10 +283,14 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           ...userStamp,
         },
         update: {
+          tenantId,
+          personId: affiliation.personId,
+          companyId: affiliation.companyId,
           affiliationTitle: affiliation.affiliationTitle,
           department: affiliation.department,
           isPrimary: affiliation.isPrimary,
           archivedAt: "archivedAt" in affiliation ? affiliation.archivedAt : null,
+          createdByUserId: userId,
           updatedByUserId: userId,
         },
       }),
@@ -356,6 +365,7 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           ...userStamp,
         },
         update: {
+          tenantId,
           title: meeting.title,
           occurredAt: meeting.occurredAt,
           endedAt: meeting.endedAt,
@@ -364,6 +374,7 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           sourceType: meeting.sourceType,
           primaryCompanyId: meeting.primaryCompanyId,
           archivedAt: "archivedAt" in meeting ? meeting.archivedAt : null,
+          createdByUserId: userId,
           updatedByUserId: userId,
         },
       }),
@@ -447,22 +458,11 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
 
   await Promise.all(
     participants.map((participant) =>
-      db.meetingParticipant.upsert({
-        where: { id: participant.id },
-        create: {
-          ...participant,
-          tenantId,
-          createdByUserId: userId,
-          updatedByUserId: userId,
-        },
-        update: {
-          personId: participant.personId,
-          companyId: participant.companyId,
-          nameSnapshot: participant.nameSnapshot,
-          emailSnapshot: participant.emailSnapshot,
-          participantRole: participant.participantRole,
-          updatedByUserId: userId,
-        },
+      upsertDemoMeetingParticipant(db, {
+        ...participant,
+        tenantId,
+        createdByUserId: userId,
+        updatedByUserId: userId,
       }),
     ),
   );
@@ -554,6 +554,7 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           updatedByUserId: userId,
         },
         update: {
+          tenantId,
           body: note.body,
           summary: note.summary,
           noteType: note.noteType,
@@ -563,6 +564,7 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           personId: note.personId,
           companyId: note.companyId,
           archivedAt: "archivedAt" in note ? note.archivedAt : null,
+          createdByUserId: userId,
           updatedByUserId: userId,
         },
       }),
@@ -646,6 +648,7 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           ...userStamp,
         },
         update: {
+          tenantId,
           title: need.title,
           description: need.description,
           needType: need.needType,
@@ -658,6 +661,8 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           noteId: need.noteId,
           confidence: need.confidence,
           reviewAfter: need.reviewAfter,
+          archivedAt: null,
+          createdByUserId: userId,
           updatedByUserId: userId,
         },
       }),
@@ -716,6 +721,7 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           ...userStamp,
         },
         update: {
+          tenantId,
           title: capability.title,
           description: capability.description,
           capabilityType: capability.capabilityType,
@@ -725,6 +731,8 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           companyId: capability.companyId,
           noteId: capability.noteId,
           confidence: capability.confidence,
+          archivedAt: null,
+          createdByUserId: userId,
           updatedByUserId: userId,
         },
       }),
@@ -789,8 +797,10 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           ...userStamp,
         },
         update: {
+          tenantId,
           ownerType: commitment.ownerType,
           ownerPersonId: "ownerPersonId" in commitment ? commitment.ownerPersonId : null,
+          ownerCompanyId: null,
           counterpartyPersonId: commitment.counterpartyPersonId,
           counterpartyCompanyId: commitment.counterpartyCompanyId,
           title: commitment.title,
@@ -803,6 +813,7 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           meetingId: commitment.meetingId,
           noteId: commitment.noteId,
           archivedAt: "archivedAt" in commitment ? commitment.archivedAt : null,
+          createdByUserId: userId,
           updatedByUserId: userId,
         },
       }),
@@ -861,6 +872,7 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           ...userStamp,
         },
         update: {
+          tenantId,
           needId: introduction.needId,
           capabilityId: introduction.capabilityId,
           fromPersonId: introduction.fromPersonId,
@@ -870,6 +882,8 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           rationale: introduction.rationale,
           confidence: introduction.confidence,
           status: introduction.status,
+          archivedAt: null,
+          createdByUserId: userId,
           updatedByUserId: userId,
         },
       }),
@@ -964,6 +978,7 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           ...userStamp,
         },
         update: {
+          tenantId,
           title: task.title,
           description: task.description,
           status: task.status,
@@ -972,6 +987,7 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           dueAt: task.dueAt,
           reminderAt: "reminderAt" in task ? task.reminderAt : null,
           snoozedUntil: "snoozedUntil" in task ? task.snoozedUntil : null,
+          completedAt: null,
           whyNowRationale: task.whyNowRationale,
           confidence: task.confidence,
           personId: task.personId,
@@ -982,6 +998,7 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           introductionSuggestionId:
             "introductionSuggestionId" in task ? task.introductionSuggestionId : null,
           archivedAt: "archivedAt" in task ? task.archivedAt : null,
+          createdByUserId: userId,
           updatedByUserId: userId,
         },
       }),
@@ -1062,6 +1079,7 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           updatedByUserId: userId,
         },
         update: {
+          tenantId,
           status: voiceNote.status,
           title: voiceNote.title,
           personId: voiceNote.personId,
@@ -1076,8 +1094,10 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           audioSizeBytes: voiceNote.audioSizeBytes,
           audioDurationSeconds: voiceNote.audioDurationSeconds,
           audioRetentionStatus: voiceNote.audioRetentionStatus,
+          audioStorageKey: null,
           rawAudioDeletedAt: voiceNote.rawAudioDeletedAt,
           archivedAt: "archivedAt" in voiceNote ? voiceNote.archivedAt : null,
+          createdByUserId: userId,
           updatedByUserId: userId,
         },
       }),
@@ -1145,6 +1165,7 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           createdByUserId: userId,
         },
         update: {
+          tenantId,
           proposalType: proposal.proposalType,
           status: proposal.status,
           sourceNoteId: proposal.sourceNoteId,
@@ -1156,6 +1177,11 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           summary: proposal.summary,
           explanation: proposal.explanation,
           confidence: proposal.confidence,
+          reviewedByUserId: null,
+          reviewedAt: null,
+          reviewNote: null,
+          archivedAt: null,
+          createdByUserId: userId,
         },
       }),
     ),
@@ -1230,6 +1256,7 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           createdByUserId: userId,
         },
         update: {
+          tenantId,
           aiProposalId: item.aiProposalId,
           actionType: item.actionType,
           status: item.status,
@@ -1238,6 +1265,11 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           proposedPatch: item.proposedPatch,
           explanation: item.explanation,
           confidence: item.confidence,
+          reviewedByUserId: null,
+          reviewedAt: null,
+          reviewNote: null,
+          archivedAt: null,
+          createdByUserId: userId,
         },
       }),
     ),
@@ -1316,9 +1348,15 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
           createdByUserId: userId,
         },
         update: {
+          tenantId,
+          sourceEntityType: sourceReference.sourceEntityType,
+          sourceEntityId: sourceReference.sourceEntityId,
+          targetEntityType: sourceReference.targetEntityType,
+          targetEntityId: sourceReference.targetEntityId,
           label: sourceReference.label,
           reason: sourceReference.reason,
           confidence: sourceReference.confidence,
+          createdByUserId: userId,
         },
       }),
     ),
@@ -1329,7 +1367,7 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
       id: "demo-audit-workspace-updated",
       action: "workspace.updated",
       entityType: "tenant",
-      entityId: demoTenantId,
+      entityId: tenantId,
       metadata: {
         changedFields: ["name"],
         demo: true,
@@ -1364,7 +1402,7 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
       id: "demo-audit-workspace-export",
       action: "privacy.workspace_export_requested",
       entityType: "privacy_export",
-      entityId: demoTenantId,
+      entityId: tenantId,
       metadata: {
         exportType: "WORKSPACE",
         sectionCounts: {
