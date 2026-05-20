@@ -1,5 +1,7 @@
 import { type Prisma, type PrismaClient, type RoleKey } from "@prisma/client";
 
+import { upsertDemoMeetingParticipant } from "./meeting-participants";
+
 type SeedClient = PrismaClient | Prisma.TransactionClient;
 
 const demoUserEmail = "demo@pobal.local";
@@ -78,6 +80,38 @@ export async function seedRelationshipBackboneDemoData(db: SeedClient) {
   ) {
     throw new Error(
       `Cannot seed deterministic demo workspace because ${demoUserEmail} already has non-demo default tenant ${existingDefaultTenant.slug}. Use a disposable local database or remove that explicit conflict.`,
+    );
+  }
+
+  const existingDemoTenant = await db.tenant.findUnique({
+    where: { slug: demoTenantSlug },
+    select: {
+      id: true,
+      defaultForUserId: true,
+      memberships: {
+        select: {
+          userId: true,
+        },
+      },
+    },
+  });
+
+  if (
+    existingDemoTenant?.defaultForUserId &&
+    existingDemoTenant.defaultForUserId !== user.id
+  ) {
+    throw new Error(
+      `Cannot seed deterministic demo workspace because ${demoTenantSlug} is already assigned to another user. Use a disposable local database or remove that explicit conflict.`,
+    );
+  }
+
+  const nonDemoMembership = existingDemoTenant?.memberships.find(
+    (membership) => membership.userId !== user.id,
+  );
+
+  if (nonDemoMembership) {
+    throw new Error(
+      `Cannot seed deterministic demo workspace because ${demoTenantSlug} already has a membership for another user. Use a disposable local database or remove that explicit conflict.`,
     );
   }
 
@@ -341,26 +375,12 @@ export async function seedRelationshipBackboneDemoData(db: SeedClient) {
 
   await Promise.all(
     participants.map((participant) =>
-      db.meetingParticipant.upsert({
-        where: { id: participant.id },
-        create: {
-          ...participant,
-          tenantId: tenant.id,
-          meetingId: "demo-meeting-mbse-readiness",
-          createdByUserId: user.id,
-          updatedByUserId: user.id,
-        },
-        update: {
-          tenantId: tenant.id,
-          meetingId: "demo-meeting-mbse-readiness",
-          personId: participant.personId,
-          companyId: participant.companyId,
-          participantRole: participant.participantRole,
-          nameSnapshot: participant.nameSnapshot,
-          emailSnapshot: participant.emailSnapshot,
-          createdByUserId: user.id,
-          updatedByUserId: user.id,
-        },
+      upsertDemoMeetingParticipant(db, {
+        ...participant,
+        tenantId: tenant.id,
+        meetingId: "demo-meeting-mbse-readiness",
+        createdByUserId: user.id,
+        updatedByUserId: user.id,
       }),
     ),
   );

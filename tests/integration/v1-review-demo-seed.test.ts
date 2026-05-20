@@ -227,6 +227,155 @@ describeWithDatabase("V1 review demo seed data", () => {
     });
   });
 
+  it("fails clearly instead of claiming a demo workspace assigned to another user", async () => {
+    await prisma.user.create({
+      data: {
+        id: "legacy-demo-user-id",
+        email: "demo@pobal.local",
+        name: "Older Demo User",
+      },
+    });
+    const otherUser = await prisma.user.create({
+      data: {
+        id: "other-demo-workspace-owner",
+        email: "other-demo-workspace-owner@example.com",
+        name: "Other Workspace Owner",
+      },
+    });
+
+    await prisma.tenant.create({
+      data: {
+        id: "other-owned-demo-workspace",
+        name: "Other-Owned Demo Workspace",
+        slug: "demo-workspace",
+        defaultForUserId: otherUser.id,
+      },
+    });
+
+    await expect(seedV1ReviewDemoData(prisma)).rejects.toThrow(
+      /demo-workspace is already assigned to another user/,
+    );
+
+    await expect(
+      prisma.tenant.findUniqueOrThrow({
+        where: { slug: "demo-workspace" },
+        select: { defaultForUserId: true },
+      }),
+    ).resolves.toEqual({ defaultForUserId: otherUser.id });
+  });
+
+  it("repairs older meeting participant rows keyed by tenant, meeting, and person", async () => {
+    const { tenantId, userId } = await seedV1ReviewDemoData(prisma);
+
+    await prisma.meetingParticipant.update({
+      where: { id: "demo-participant-peter" },
+      data: {
+        id: "legacy-participant-peter",
+        companyId: null,
+        nameSnapshot: "Stale Peter",
+        emailSnapshot: "stale-peter@example.com",
+        participantRole: "UNKNOWN",
+        createdByUserId: null,
+        updatedByUserId: null,
+      },
+    });
+    await prisma.meetingParticipant.update({
+      where: { id: "demo-participant-sofia-grid" },
+      data: {
+        id: "legacy-participant-sofia-grid",
+        companyId: null,
+        nameSnapshot: "Stale Sofia",
+        emailSnapshot: "stale-sofia@example.com",
+        participantRole: "UNKNOWN",
+        createdByUserId: null,
+        updatedByUserId: null,
+      },
+    });
+
+    await seedV1ReviewDemoData(prisma);
+
+    await expect(
+      prisma.meetingParticipant.findUnique({
+        where: { id: "legacy-participant-peter" },
+      }),
+    ).resolves.toBeNull();
+    await expect(
+      prisma.meetingParticipant.findUnique({
+        where: { id: "legacy-participant-sofia-grid" },
+      }),
+    ).resolves.toBeNull();
+    await expect(
+      prisma.meetingParticipant.findUniqueOrThrow({
+        where: { id: "demo-participant-peter" },
+        select: {
+          tenantId: true,
+          meetingId: true,
+          personId: true,
+          companyId: true,
+          nameSnapshot: true,
+          emailSnapshot: true,
+          participantRole: true,
+          createdByUserId: true,
+          updatedByUserId: true,
+        },
+      }),
+    ).resolves.toEqual({
+      tenantId,
+      meetingId: "demo-meeting-mbse-readiness",
+      personId: "demo-person-peter",
+      companyId: "demo-company-vestas-energy",
+      nameSnapshot: "Peter Hansen",
+      emailSnapshot: "peter.hansen@example.com",
+      participantRole: "HOST",
+      createdByUserId: userId,
+      updatedByUserId: userId,
+    });
+    await expect(
+      prisma.meetingParticipant.findUniqueOrThrow({
+        where: { id: "demo-participant-sofia-grid" },
+        select: {
+          tenantId: true,
+          meetingId: true,
+          personId: true,
+          companyId: true,
+          nameSnapshot: true,
+          emailSnapshot: true,
+          participantRole: true,
+          createdByUserId: true,
+          updatedByUserId: true,
+        },
+      }),
+    ).resolves.toEqual({
+      tenantId,
+      meetingId: "demo-meeting-grid-modernization",
+      personId: "demo-person-sofia",
+      companyId: "demo-company-helio-grid",
+      nameSnapshot: "Sofia Marin",
+      emailSnapshot: "sofia.marin@example.com",
+      participantRole: "HOST",
+      createdByUserId: userId,
+      updatedByUserId: userId,
+    });
+    await expect(
+      prisma.meetingParticipant.count({
+        where: {
+          tenantId,
+          meetingId: "demo-meeting-mbse-readiness",
+          personId: "demo-person-peter",
+        },
+      }),
+    ).resolves.toBe(1);
+    await expect(
+      prisma.meetingParticipant.count({
+        where: {
+          tenantId,
+          meetingId: "demo-meeting-grid-modernization",
+          personId: "demo-person-sofia",
+        },
+      }),
+    ).resolves.toBe(1);
+  });
+
   it("repairs stale deterministic source reference links on reseed", async () => {
     const { tenantId, userId } = await seedV1ReviewDemoData(prisma);
     const staleUser = await prisma.user.create({

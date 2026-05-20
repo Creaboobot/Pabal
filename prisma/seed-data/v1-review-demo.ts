@@ -1,6 +1,7 @@
 import { type Prisma, type PrismaClient } from "@prisma/client";
 
 import { seedAIVoiceReadinessDemoData } from "./ai-voice-readiness";
+import { upsertDemoMeetingParticipant } from "./meeting-participants";
 
 type SeedClient = PrismaClient | Prisma.TransactionClient;
 
@@ -457,25 +458,11 @@ export async function seedV1ReviewDemoData(db: SeedClient) {
 
   await Promise.all(
     participants.map((participant) =>
-      db.meetingParticipant.upsert({
-        where: { id: participant.id },
-        create: {
-          ...participant,
-          tenantId,
-          createdByUserId: userId,
-          updatedByUserId: userId,
-        },
-        update: {
-          tenantId,
-          meetingId: participant.meetingId,
-          personId: participant.personId,
-          companyId: participant.companyId,
-          nameSnapshot: participant.nameSnapshot,
-          emailSnapshot: participant.emailSnapshot,
-          participantRole: participant.participantRole,
-          createdByUserId: userId,
-          updatedByUserId: userId,
-        },
+      upsertDemoMeetingParticipant(db, {
+        ...participant,
+        tenantId,
+        createdByUserId: userId,
+        updatedByUserId: userId,
       }),
     ),
   );
