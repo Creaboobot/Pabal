@@ -1,8 +1,6 @@
 import { auth } from "@/auth";
 import {
-  ensureDefaultTenantForUser,
-  getDefaultTenantContextForUser,
-  requireTenantAccess,
+  resolveTenantContextForSession,
   type TenantContext,
 } from "@/server/services/tenancy";
 
@@ -21,21 +19,9 @@ export async function getCurrentUserContext(): Promise<TenantContext | null> {
     return null;
   }
 
-  if (session.user?.activeTenantId) {
-    return requireTenantAccess({
-      userId,
-      tenantId: session.user.activeTenantId,
-    });
-  }
-
-  const existingContext = await getDefaultTenantContextForUser(userId);
-
-  if (existingContext) {
-    return existingContext;
-  }
-
-  return ensureDefaultTenantForUser({
+  return resolveTenantContextForSession({
     userId,
+    activeTenantId: session.user?.activeTenantId,
     email: session.user?.email,
     name: session.user?.name,
     actorUserId: userId,

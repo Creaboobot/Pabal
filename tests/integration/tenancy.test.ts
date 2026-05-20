@@ -3,8 +3,10 @@ import { beforeEach, expect, it } from "vitest";
 
 import { prisma } from "@/server/db/prisma";
 import { writeAuditLog } from "@/server/services/audit-log";
+import { ensureFoundationRoles } from "@/server/services/roles";
 import {
   ensureDefaultTenantForUser,
+  resolveTenantContextForSession,
   requireTenantAccess,
   TenantAccessDeniedError,
 } from "@/server/services/tenancy";
@@ -13,6 +15,16 @@ import {
   describeWithDatabase,
   resetDatabase,
 } from "@/tests/integration/helpers/database";
+
+async function ensureOwnerRole() {
+  await ensureFoundationRoles();
+
+  return prisma.role.findUniqueOrThrow({
+    where: {
+      key: "OWNER",
+    },
+  });
+}
 
 describeWithDatabase("tenant foundation", () => {
   beforeEach(async () => {
@@ -130,6 +142,144 @@ describeWithDatabase("tenant foundation", () => {
         tenantId: secondContext.tenantId,
       }),
     ).rejects.toBeInstanceOf(TenantAccessDeniedError);
+  });
+
+  it("recovers session context from a stale active tenant using the signed-in user's active membership", async () => {
+    const firstUser = await createUser("first-stale@example.com", "First User");
+    const secondUser = await createUser("second-stale@example.com", "Second User");
+
+    const firstContext = await ensureDefaultTenantForUser({
+      userId: firstUser.id,
+      email: firstUser.email,
+      name: firstUser.name,
+      actorUserId: firstUser.id,
+    });
+    const secondContext = await ensureDefaultTenantForUser({
+      userId: secondUser.id,
+      email: secondUser.email,
+      name: secondUser.name,
+      actorUserId: secondUser.id,
+    });
+
+    const resolved = await resolveTenantContextForSession({
+      userId: firstUser.id,
+      activeTenantId: secondContext.tenantId,
+      email: firstUser.email,
+      name: firstUser.name,
+      actorUserId: firstUser.id,
+    });
+
+    expect(resolved).toEqual(firstContext);
+    await expect(
+      requireTenantAccess({
+        userId: firstUser.id,
+        tenantId: secondContext.tenantId,
+      }),
+    ).rejects.toBeInstanceOf(TenantAccessDeniedError);
+  });
+
+  it("does not recover session context through an inactive membership", async () => {
+    const user = await createUser("inactive-session@example.com", "Inactive User");
+    const ownerRole = await ensureOwnerRole();
+    const tenant = await prisma.tenant.create({
+      data: {
+        name: "Inactive Workspace",
+        slug: `inactive-${user.id}`,
+      },
+    });
+
+    await prisma.membership.create({
+      data: {
+        tenantId: tenant.id,
+        userId: user.id,
+        roleId: ownerRole.id,
+        status: "INACTIVE",
+      },
+    });
+
+    const resolved = await resolveTenantContextForSession({
+      userId: user.id,
+      activeTenantId: tenant.id,
+      email: user.email,
+      name: user.name,
+      actorUserId: user.id,
+    });
+
+    expect(resolved).toBeNull();
+    await expect(
+      requireTenantAccess({
+        userId: user.id,
+        tenantId: tenant.id,
+      }),
+    ).rejects.toBeInstanceOf(TenantAccessDeniedError);
+    await expect(
+      prisma.tenant.count({
+        where: {
+          defaultForUserId: user.id,
+        },
+      }),
+    ).resolves.toBe(0);
+  });
+
+  it("creates a default tenant when explicitly onboarded with an active non-default membership", async () => {
+    const user = await createUser("onboarding-session@example.com", "Onboarding User");
+    const ownerRole = await ensureOwnerRole();
+    const nonDefaultTenant = await prisma.tenant.create({
+      data: {
+        name: "Existing Non-Default Workspace",
+        slug: `existing-${user.id}`,
+      },
+    });
+
+    await prisma.membership.create({
+      data: {
+        tenantId: nonDefaultTenant.id,
+        userId: user.id,
+        roleId: ownerRole.id,
+      },
+    });
+
+    const resolved = await ensureDefaultTenantForUser({
+      userId: user.id,
+      email: user.email,
+      name: user.name,
+      actorUserId: user.id,
+    });
+
+    expect(resolved).toMatchObject({
+      userId: user.id,
+      roleKey: "OWNER",
+      tenantName: "Onboarding User's Workspace",
+    });
+    expect(resolved?.tenantId).not.toBe(nonDefaultTenant.id);
+    await expect(
+      prisma.tenant.count({
+        where: {
+          defaultForUserId: user.id,
+        },
+      }),
+    ).resolves.toBe(1);
+    await expect(
+      prisma.membership.count({
+        where: {
+          userId: user.id,
+          status: "ACTIVE",
+        },
+      }),
+    ).resolves.toBe(2);
+  });
+
+  it("treats a deleted session user as unauthenticated", async () => {
+    const resolved = await resolveTenantContextForSession({
+      userId: "deleted-session-user",
+      activeTenantId: "stale-session-tenant",
+      email: "deleted-session@example.com",
+      name: "Deleted Session User",
+      actorUserId: "deleted-session-user",
+    });
+
+    expect(resolved).toBeNull();
+    await expect(prisma.tenant.count()).resolves.toBe(0);
   });
 
   it("does not persist secrets in audit metadata", async () => {
