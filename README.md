@@ -414,10 +414,11 @@ coherent fake workspace with people, companies, affiliations, meetings, pasted
 Teams/Copilot notes, manual LinkedIn-context notes, tasks, commitments,
 opportunities, legacy internal introduction suggestion rows, review-only AI
 proposals, voice notes, source references, archived records, and safe audit
-events. It is deterministic
-and idempotent, uses only synthetic `.example`-style data, does not store raw
-audio, and does not call AI, transcription, Microsoft, LinkedIn, billing, or
-other external providers.
+events. It is deterministic and idempotent, identifies the demo reviewer by
+`demo@pobal.local` and the workspace by `demo-workspace`, can repair
+deterministic demo-owned rows from older local seeds, uses only synthetic
+`.example`-style data, does not store raw audio, and does not call AI,
+transcription, Microsoft, LinkedIn, billing, or other external providers.
 
 `pnpm test:e2e` runs the signed-in mobile Playwright smoke suite. It starts the
 app with development auth enabled for the test server only, signs in as the
@@ -427,8 +428,8 @@ production, and the e2e suite uses mock/disabled provider settings so no real
 OpenAI, Microsoft, LinkedIn, Stripe, or other external calls are made.
 Use `corepack pnpm test:e2e` if bare `pnpm` is not available on the local shell
 path. If seeded deep links return 404 locally, rerun the deterministic seed
-after migrations against a disposable local database; CI reseeds before the
-browser smoke suite.
+after migrations. If unrelated non-demo data creates conflicts, use a
+disposable local database for review; CI reseeds before the browser smoke suite.
 
 ### Docker Compose
 

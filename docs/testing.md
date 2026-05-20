@@ -249,7 +249,13 @@ the seed is idempotent, creates representative records across the major V1
 flows, includes Teams/Copilot and LinkedIn user-provided source examples,
 includes archived records and voice retention metadata, and keeps seeded audit
 metadata synthetic without note bodies, transcripts, provider payloads, tokens,
-or proposed patch dumps. Lightweight documentation guard tests verify the V1
+or proposed patch dumps. They also cover reset-safety for deterministic
+demo-owned rows: existing `demo@pobal.local` users and `demo-workspace` tenants
+with non-canonical internal ids are reused, stale seeded `SourceReference`
+tenant/source/target links are repaired, seeded e2e deep-link records remain
+tenant-scoped, and repeated seed runs do not create duplicate demo users,
+tenants, memberships, or record counts. The seed does not claim to normalize
+arbitrary non-demo data. Lightweight documentation guard tests verify the V1
 review walkthrough exists and that README search copy keeps semantic search,
 pgvector, and embeddings out of the implemented capability set.
 

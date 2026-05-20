@@ -78,6 +78,21 @@ describeWithDatabase("V1 review demo seed data", () => {
 
     expect(second).toEqual(first);
     expect(secondCounts).toEqual(firstCounts);
+    await expect(
+      prisma.user.count({ where: { email: "demo@pobal.local" } }),
+    ).resolves.toBe(1);
+    await expect(
+      prisma.tenant.count({ where: { slug: "demo-workspace" } }),
+    ).resolves.toBe(1);
+    await expect(
+      prisma.membership.count({
+        where: {
+          tenantId: first.tenantId,
+          userId: first.userId,
+          status: "ACTIVE",
+        },
+      }),
+    ).resolves.toBe(1);
     expect(firstCounts).toMatchObject({
       companies: 8,
       people: 10,
@@ -155,5 +170,145 @@ describeWithDatabase("V1 review demo seed data", () => {
     expect(serializedMetadata).not.toMatch(/Teams\/Copilot paste:/);
     expect(serializedMetadata).not.toMatch(/Sofia wants practical partner/);
     expect(serializedMetadata).not.toMatch(/proposedPatch/i);
+  });
+
+  it("reuses existing demo email and workspace slug with non-canonical ids", async () => {
+    const user = await prisma.user.create({
+      data: {
+        id: "legacy-demo-user-id",
+        email: "demo@pobal.local",
+        name: "Older Demo User",
+      },
+    });
+    const tenant = await prisma.tenant.create({
+      data: {
+        id: "legacy-demo-tenant-id",
+        name: "Older Demo Workspace",
+        slug: "demo-workspace",
+        defaultForUserId: user.id,
+      },
+    });
+
+    const seeded = await seedV1ReviewDemoData(prisma);
+
+    expect(seeded).toEqual({
+      tenantId: tenant.id,
+      userId: user.id,
+    });
+    await expect(
+      prisma.user.count({ where: { email: "demo@pobal.local" } }),
+    ).resolves.toBe(1);
+    await expect(
+      prisma.tenant.count({ where: { slug: "demo-workspace" } }),
+    ).resolves.toBe(1);
+    await expect(
+      prisma.membership.count({
+        where: {
+          tenantId: tenant.id,
+          userId: user.id,
+          status: "ACTIVE",
+        },
+      }),
+    ).resolves.toBe(1);
+
+    const deepLinkPerson = await prisma.person.findUniqueOrThrow({
+      where: { id: "demo-person-anna" },
+      select: {
+        tenantId: true,
+        createdByUserId: true,
+        updatedByUserId: true,
+      },
+    });
+
+    expect(deepLinkPerson).toEqual({
+      tenantId: tenant.id,
+      createdByUserId: user.id,
+      updatedByUserId: user.id,
+    });
+  });
+
+  it("repairs stale deterministic source reference links on reseed", async () => {
+    const { tenantId, userId } = await seedV1ReviewDemoData(prisma);
+    const staleUser = await prisma.user.create({
+      data: {
+        email: "stale-source-reference-owner@example.com",
+        name: "Stale Source Owner",
+      },
+    });
+    const staleTenant = await prisma.tenant.create({
+      data: {
+        name: "Stale Source Tenant",
+        slug: "stale-source-tenant",
+      },
+    });
+
+    await prisma.sourceReference.update({
+      where: { id: "demo-source-grid-voice-to-proposal" },
+      data: {
+        tenantId: staleTenant.id,
+        sourceEntityType: "NOTE",
+        sourceEntityId: "demo-note-privacy-review",
+        targetEntityType: "TASK",
+        targetEntityId: "demo-task-meeting-prep-emma-nadia",
+        label: "stale-link",
+        reason: "stale source reference from an older local seed",
+        confidence: 0.01,
+        createdByUserId: staleUser.id,
+      },
+    });
+
+    await seedV1ReviewDemoData(prisma);
+
+    await expect(
+      prisma.sourceReference.findUniqueOrThrow({
+        where: { id: "demo-source-grid-voice-to-proposal" },
+        select: {
+          tenantId: true,
+          sourceEntityType: true,
+          sourceEntityId: true,
+          targetEntityType: true,
+          targetEntityId: true,
+          label: true,
+          reason: true,
+          confidence: true,
+          createdByUserId: true,
+        },
+      }),
+    ).resolves.toEqual({
+      tenantId,
+      sourceEntityType: "VOICE_NOTE",
+      sourceEntityId: "demo-voice-note-grid-follow-up",
+      targetEntityType: "AI_PROPOSAL",
+      targetEntityId: "demo-ai-proposal-grid-voice-note",
+      label: "voice-proposal-source",
+      reason: "Voice note transcript grounds the review-only proposal.",
+      confidence: 0.82,
+      createdByUserId: userId,
+    });
+  });
+
+  it("keeps seeded e2e deep-link records present and tenant-scoped", async () => {
+    const { tenantId } = await seedV1ReviewDemoData(prisma);
+
+    await expect(
+      prisma.person.findFirst({
+        where: { id: "demo-person-anna", tenantId },
+      }),
+    ).resolves.toMatchObject({ id: "demo-person-anna" });
+    await expect(
+      prisma.company.findFirst({
+        where: { id: "demo-company-nordic-industrials", tenantId },
+      }),
+    ).resolves.toMatchObject({ id: "demo-company-nordic-industrials" });
+    await expect(
+      prisma.meeting.findFirst({
+        where: { id: "demo-meeting-grid-modernization", tenantId },
+      }),
+    ).resolves.toMatchObject({ id: "demo-meeting-grid-modernization" });
+    await expect(
+      prisma.aIProposal.findFirst({
+        where: { id: "demo-ai-proposal-plm-teams-copilot", tenantId },
+      }),
+    ).resolves.toMatchObject({ id: "demo-ai-proposal-plm-teams-copilot" });
   });
 });

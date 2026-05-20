@@ -8,7 +8,11 @@ Capture source memory -> review Suggested updates -> act through Tasks, Meetings
 
 It uses the deterministic demo workspace created with
 `SEED_DEMO_DATA=true pnpm prisma:seed`. The data is synthetic and idempotent.
-It does not call external providers or include real personal/customer data.
+The seed identifies the demo reviewer by `demo@pobal.local` and the workspace by
+`demo-workspace`, and can repair deterministic demo-owned rows from older local
+seeds. It does not call external providers, include real personal/customer data,
+or safely normalize arbitrary non-demo records; use a disposable local database
+if unrelated old data creates conflicts.
 
 CI also runs a signed-in mobile Playwright smoke suite against this demo shape.
 For local browser smoke checks, seed the demo workspace and run
