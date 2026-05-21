@@ -420,16 +420,17 @@ deterministic demo-owned rows from older local seeds, uses only synthetic
 `.example`-style data, does not store raw audio, and does not call AI,
 transcription, Microsoft, LinkedIn, billing, or other external providers.
 
-`pnpm test:e2e` runs the signed-in mobile Playwright smoke suite. It starts the
-app with development auth enabled for the test server only, signs in as the
-seeded `demo@pobal.local` reviewer, and checks the V1 review-critical routes
-against deterministic demo data. Development auth remains disabled in
-production, and the e2e suite uses mock/disabled provider settings so no real
-OpenAI, Microsoft, LinkedIn, Stripe, or other external calls are made.
-Use `corepack pnpm test:e2e` if bare `pnpm` is not available on the local shell
-path. If seeded deep links return 404 locally, rerun the deterministic seed
-after migrations. If unrelated non-demo data creates conflicts, use a
-disposable local database for review; CI reseeds before the browser smoke suite.
+`corepack pnpm test:e2e` runs the signed-in mobile Playwright smoke suite. It
+starts the app with development auth enabled for the test server only, signs in
+as the seeded `demo@pobal.local` reviewer, and checks the V1 review-critical
+routes against deterministic demo data. The default Playwright server command
+uses `corepack pnpm exec next dev --hostname 127.0.0.1 --port 3100`.
+Development auth remains disabled in production, and the e2e suite uses
+mock/disabled provider settings so no real OpenAI, Microsoft, LinkedIn, Stripe,
+or other external calls are made. If seeded deep links return 404 locally, rerun
+the deterministic seed after migrations. If unrelated non-demo data creates
+conflicts, use a disposable local database for review; CI applies migrations,
+reseeds deterministic demo data, and then runs the browser smoke suite.
 
 ### Docker Compose
 

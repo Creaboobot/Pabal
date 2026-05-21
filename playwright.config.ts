@@ -5,7 +5,7 @@ const isCi = Boolean(process.env.CI);
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3100";
 const webServerCommand =
   process.env.PLAYWRIGHT_WEB_SERVER_COMMAND ??
-  "pnpm exec next dev --hostname 127.0.0.1 --port 3100";
+  "corepack pnpm exec next dev --hostname 127.0.0.1 --port 3100";
 
 export default defineConfig({
   testDir: "./tests/e2e",
