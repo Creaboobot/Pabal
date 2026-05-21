@@ -263,13 +263,14 @@ The Playwright smoke tests cover unauthenticated redirect behaviour, the health
 endpoint, and a signed-in mobile V1 review path. The signed-in setup uses the
 existing development auth provider with `ENABLE_DEV_AUTH=true` inside the
 Playwright web server environment. That provider remains unavailable in
-production. CI reseeds deterministic V1 review demo data immediately before
-the browser suite, then verifies the app shell and headings for review-critical
-routes including Today, Capture, Search, people/companies, meetings, notes,
-voice notes, Tasks as the unified action area, the commitment ledger,
-opportunities, Suggested updates at `/proposals`, settings/admin,
-integrations, billing, governance, privacy, archive, plus a few seeded deep
-links.
+production. CI applies migrations with `prisma:deploy`, reseeds deterministic
+V1 review demo data with `SEED_DEMO_DATA=true`, then runs the browser suite.
+The signed-in suite verifies review-critical routes including Today primary
+cards, unified action attention, Capture source-memory paths, Search,
+people/companies, meetings, notes, voice notes, and Tasks as the unified action area.
+It also checks the commitment ledger, opportunities with Needs and Capabilities,
+Suggested updates at `/proposals`, settings/admin, provider readiness, billing,
+governance, privacy, archive, plus deterministic seeded deep links.
 
 The browser suite does not call real OpenAI, Microsoft, LinkedIn, Stripe, or
 other external providers. Playwright runs in a mobile viewport to match the

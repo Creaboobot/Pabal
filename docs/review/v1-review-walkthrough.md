@@ -16,9 +16,12 @@ if unrelated old data creates conflicts.
 
 CI also runs a signed-in mobile Playwright smoke suite against this demo shape.
 For local browser smoke checks, seed the demo workspace and run
-`pnpm test:e2e`; use `corepack pnpm ...` if bare `pnpm` is not available on
-the local shell path. The suite uses development auth only in non-production
-test environments.
+`corepack pnpm test:e2e`. The Playwright server command also uses
+`corepack pnpm exec next dev --hostname 127.0.0.1 --port 3100`, so shells that
+do not expose bare `pnpm` on `PATH` can still run the smoke suite. The suite
+uses development auth only in non-production test environments. CI applies
+migrations, reseeds deterministic demo data with `SEED_DEMO_DATA=true`, and
+then runs the same browser suite.
 
 ## 1. Sign In
 
