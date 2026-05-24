@@ -32,7 +32,7 @@ Initial V1 target:
 ```text
 Next.js App Router + TypeScript
 PostgreSQL + Prisma
-OpenAI provider adapter for AI and transcription
+OpenAI provider adapter for speech-to-text and transcript structuring
 Hosted initially on Vercel + Neon
 Migration-ready for Azure Container Apps + Azure Database for PostgreSQL
 ```
@@ -132,7 +132,8 @@ Edit `.env.local` before starting the app:
 - set `ENABLE_DEV_AUTH=true` only for local development sign-in;
 - set `SEED_DEMO_DATA=true` before `pnpm prisma:seed` when preparing a local
   V1 review workspace;
-- set `OPENAI_API_KEY` only when testing runtime OpenAI transcription;
+- set `OPENAI_API_KEY` only when testing runtime OpenAI transcription or
+  transcript structuring;
 - use `SPEECH_TO_TEXT_PROVIDER=mock` only for explicit local/test mock
   transcription;
 - use `TRANSCRIPT_STRUCTURING_PROVIDER=mock` only for explicit local/test
