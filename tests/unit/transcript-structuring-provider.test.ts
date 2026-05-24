@@ -8,6 +8,7 @@ import {
   TranscriptStructuringProviderConfigurationError,
   TranscriptStructuringProviderError,
 } from "@/server/providers/transcript-structuring";
+import { transcriptStructuringJsonSchema } from "@/server/providers/transcript-structuring/types";
 import type {
   TranscriptStructuringInput,
   TranscriptStructuringResult,
@@ -151,5 +152,38 @@ describe("transcript structuring providers", () => {
     expect(requestBody.model).toBe("test-structuring-model");
     expect(requestBody.text.format.type).toBe("json_schema");
     expect(requestBody.text.format.strict).toBe(true);
+    expect(requestBody.text.format.schema.properties.explanation).toMatchObject(
+      {
+        minLength: 1,
+      },
+    );
+    expect(
+      requestBody.text.format.schema.properties.items.items.properties
+        .explanation,
+    ).toMatchObject({
+      minLength: 1,
+    });
+  });
+
+  it("keeps the OpenAI JSON schema aligned with non-empty server validation", () => {
+    expect(transcriptStructuringJsonSchema.properties.explanation).toMatchObject(
+      {
+        minLength: 1,
+      },
+    );
+    expect(
+      transcriptStructuringJsonSchema.properties.items.items.properties
+        .explanation,
+    ).toMatchObject({
+      minLength: 1,
+    });
+    expect(transcriptStructuringJsonSchema.properties.proposalTitle).toMatchObject(
+      {
+        minLength: 1,
+      },
+    );
+    expect(transcriptStructuringJsonSchema.properties.summary).toMatchObject({
+      minLength: 1,
+    });
   });
 });

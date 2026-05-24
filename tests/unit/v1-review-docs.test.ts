@@ -94,4 +94,22 @@ describe("V1 review documentation readiness", () => {
     expect(localDevelopment).toMatch(/deterministic V1 review workspace/i);
     expect(localDevelopment).toMatch(/does not call AI, transcription, Microsoft, LinkedIn, billing/i);
   });
+
+  it("records the voice workflow calibration matrix and safety findings", () => {
+    const calibration = readRepoFile("docs/review/voice-workflow-calibration.md");
+
+    for (let index = 1; index <= 12; index += 1) {
+      expect(calibration).toContain(`vw-${String(index).padStart(2, "0")}`);
+    }
+
+    expect(calibration).toMatch(/12 transcript-structuring scenarios completed/i);
+    expect(calibration).toMatch(/4 synthetic WAV speech-to-text spot checks/i);
+    expect(calibration).toMatch(/NEEDS_CLARIFICATION/);
+    expect(calibration).toMatch(/0 Tasks, Meetings, People, Companies, Needs/i);
+    expect(calibration).toMatch(/Audit metadata did not include transcript text/i);
+    expect(calibration).toMatch(/refuses non-local or non-disposable/i);
+    expect(calibration).toContain("PABAL_ALLOW_NON_DISPOSABLE_CALIBRATION");
+    expect(calibration).toContain("--no-audio");
+    expect(calibration).toMatch(/expected-keyword coverage/i);
+  });
 });
