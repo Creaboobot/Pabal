@@ -86,4 +86,36 @@ describe("managed production runtime assets", () => {
     expect(runtimeGuide).toContain("/sign-in");
     expect(runtimeGuide).toContain("/today");
   });
+
+  it("keeps the single-user release runbook linked and operationally complete", () => {
+    const runbookPath = "docs/operations/single-user-release-runbook.md";
+    const runbook = readRepoFile(runbookPath);
+    const runtimeGuide = readRepoFile(
+      "docs/development/managed-production-runtime.md",
+    );
+    const deploymentGuide = readRepoFile("docs/deployment.md");
+    const readme = readRepoFile("README.md");
+
+    expect(existsSync(join(root, runbookPath))).toBe(true);
+
+    for (const content of [runtimeGuide, deploymentGuide, readme]) {
+      expect(content).toContain(runbookPath);
+    }
+
+    for (const expected of [
+      "git pull --ff-only origin main",
+      "prepare-production.ps1",
+      "nssm restart PobalProduction",
+      "check-production-health.ps1",
+      "Get-NetTCPConnection -LocalPort 3002",
+      "git switch --detach <known-good-sha>",
+      "Stale Session Recovery",
+    ]) {
+      expect(runbook).toContain(expected);
+    }
+
+    expect(runbook).toContain("Do not paste secret values");
+    expect(runbook).toContain("Do not rotate `AUTH_SECRET`");
+    expect(runbook).toContain("Rollback does not undo deployed migrations");
+  });
 });
