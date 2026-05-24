@@ -16,6 +16,20 @@ Application services call only the provider interface. Raw provider response
 shapes, provider payloads, and secrets must not leak into services, UI, audit
 logs, or persisted records.
 
+Step 11B adds the transcript-structuring provider boundary:
+
+- `transcript-structuring/types.ts`: strict review-only proposal schema,
+  provider contract, and safe provider errors.
+- `transcript-structuring/openai.ts`: OpenAI structured-output adapter using
+  direct server-side `fetch`.
+- `transcript-structuring/mock.ts`: deterministic local/test provider.
+- `transcript-structuring/index.ts`: provider factory.
+
+Runtime OpenAI calls require `OPENAI_API_KEY` only at request time. The factory
+keeps `SPEECH_TO_TEXT_PROVIDER`, `TRANSCRIPT_STRUCTURING_PROVIDER`,
+`OPENAI_TRANSCRIPTION_MODEL`, and `OPENAI_STRUCTURING_MODEL` as local/runtime
+configuration and rejects mock providers in production.
+
 Step 12A adds Microsoft Graph readiness only:
 
 - `microsoft-graph/types.ts`: normalized app-level calendar, mail, contact,
