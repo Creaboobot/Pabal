@@ -107,5 +107,9 @@ describe("V1 review documentation readiness", () => {
     expect(calibration).toMatch(/NEEDS_CLARIFICATION/);
     expect(calibration).toMatch(/0 Tasks, Meetings, People, Companies, Needs/i);
     expect(calibration).toMatch(/Audit metadata did not include transcript text/i);
+    expect(calibration).toMatch(/refuses non-local or non-disposable/i);
+    expect(calibration).toContain("PABAL_ALLOW_NON_DISPOSABLE_CALIBRATION");
+    expect(calibration).toContain("--no-audio");
+    expect(calibration).toMatch(/expected-keyword coverage/i);
   });
 });

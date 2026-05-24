@@ -13,6 +13,8 @@ updates, and keep any Task or Meeting conversion explicit.
   existing server-side provider adapters.
 - Data: deterministic V1 review seed data plus two local duplicate "Alex
   Morgan" records to verify clarification behavior.
+- Safety guard: the runner now refuses database targets unless `DATABASE_URL`
+  points to a local disposable database by default.
 - Secret handling: the OpenAI key was loaded into process environment only and
   was not written to source, Notion, or command output.
 
@@ -46,6 +48,8 @@ After that fix, the final calibration run passed:
 - 12 transcript-structuring scenarios completed.
 - 4 synthetic WAV speech-to-text spot checks completed through the real
   speech-to-text adapter.
+- Each speech-to-text spot check used a required WAV fixture and asserted
+  expected-keyword coverage before the reviewed transcript was saved.
 - 29 review-only proposal items were created.
 - 7 proposal items were marked `NEEDS_CLARIFICATION`.
 - 12 proposals remained `PENDING_REVIEW`.
@@ -70,8 +74,25 @@ After that fix, the final calibration run passed:
 
 ## Re-run
 
-Use a disposable database and local provider environment. Do not run this
-against live user data.
+Use a disposable database and local provider environment. The runner creates
+calibration People, VoiceNotes, AIProposal, AIProposalItem, and audit records,
+so it refuses non-local or non-disposable `DATABASE_URL` targets by default.
+
+Allowed by default: `localhost`, `127.0.0.1`, or `::1` with a database name
+containing `task8`, `calibration`, `test`, `local`, `dev`, `disposable`, or
+`scratch`.
+
+Do not run this against live user data. If a human intentionally confirms a
+non-disposable target for a one-off diagnostic, set the exact override below
+only for that shell:
+
+```powershell
+$env:PABAL_ALLOW_NON_DISPOSABLE_CALIBRATION='I_UNDERSTAND_THIS_WRITES_CALIBRATION_DATA'
+```
+
+Audio scenarios require WAV fixtures by default. Use `--no-audio` only for a
+structuring-only calibration run; that mode skips speech-to-text validation and
+must not be reported as synthetic WAV coverage.
 
 ```powershell
 $env:DATABASE_URL='postgresql://postgres@127.0.0.1:55433/pabal_task8?schema=public'

@@ -1,6 +1,7 @@
 // @ts-check
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { prisma } from "@/server/db/prisma";
 import { getVoiceProviderReadiness } from "@/server/services/voice-provider-readiness";
@@ -12,12 +13,20 @@ import {
 import { structureTenantVoiceNoteIntoAIProposal } from "@/server/services/voice-proposals";
 import { createTenantPerson } from "@/server/services/people";
 import { getDefaultTenantContextForUser } from "@/server/services/tenancy";
+import {
+  assertCalibrationDatabaseTarget,
+  assertExpectedKeywordCoverage,
+  getNoAudioMode,
+  minimumExpectedKeywordHits,
+  resolveScenarioAudioPath,
+} from "./voice-calibration-safety";
 
 type Scenario = {
   companyId?: string;
   expectedKeywords?: string[];
   id: string;
   meetingId?: string;
+  minimumExpectedKeywordHits?: number;
   noteId?: string;
   personId?: string;
   shouldUseAudio?: boolean;
@@ -217,13 +226,17 @@ async function createVoiceNoteForScenario(input: {
     roleKey: "OWNER" | "ADMIN" | "MEMBER" | "VIEWER";
     userId: string;
   };
+  noAudioMode: boolean;
   scenario: Scenario;
 }) {
-  const audioPath = input.audioDir
-    ? join(input.audioDir, `${input.scenario.id}.wav`)
-    : null;
+  const audioPath = resolveScenarioAudioPath({
+    audioDir: input.audioDir,
+    noAudioMode: input.noAudioMode,
+    scenarioId: input.scenario.id,
+    shouldUseAudio: input.scenario.shouldUseAudio,
+  });
 
-  if (input.scenario.shouldUseAudio && audioPath && existsSync(audioPath)) {
+  if (input.scenario.shouldUseAudio && audioPath) {
     const audioBytes = readFileSync(audioPath);
     const audio = new File([audioBytes], `${input.scenario.id}.wav`, {
       type: "audio/wav",
@@ -237,10 +250,13 @@ async function createVoiceNoteForScenario(input: {
       personId: input.scenario.personId ?? null,
     });
     const transcript = voiceNote.transcriptText ?? "";
-    const keywordHits =
-      input.scenario.expectedKeywords?.filter((keyword) =>
-        transcript.toLowerCase().includes(keyword.toLowerCase()),
-      ).length ?? null;
+    const keywordCoverage = assertExpectedKeywordCoverage({
+      expectedKeywords: input.scenario.expectedKeywords,
+      minimumExpectedKeywordHits: input.scenario.minimumExpectedKeywordHits,
+      scenarioId: input.scenario.id,
+      title: input.scenario.title,
+      transcript,
+    });
     const reviewed = await updateTenantVoiceNoteReview(
       input.context,
       voiceNote.id,
@@ -251,8 +267,11 @@ async function createVoiceNoteForScenario(input: {
     );
 
     return {
-      keywordHits,
+      keywordHits: keywordCoverage.keywordHits,
+      speechToTextExpectedKeywordHits: keywordCoverage.requiredHits,
+      speechToTextMatchedKeywords: keywordCoverage.matchedKeywords,
       speechToTextRan: true,
+      speechToTextSkippedReason: null,
       speechToTextTranscriptLength: transcript.length,
       voiceNote: reviewed,
     };
@@ -275,7 +294,18 @@ async function createVoiceNoteForScenario(input: {
 
   return {
     keywordHits: null,
+    speechToTextExpectedKeywordHits: input.scenario.expectedKeywords
+      ? minimumExpectedKeywordHits(
+          input.scenario.expectedKeywords,
+          input.scenario.minimumExpectedKeywordHits,
+        )
+      : null,
+    speechToTextMatchedKeywords: [],
     speechToTextRan: false,
+    speechToTextSkippedReason:
+      input.scenario.shouldUseAudio && input.noAudioMode
+        ? "NO_AUDIO_MODE"
+        : null,
     speechToTextTranscriptLength: null,
     voiceNote,
   };
@@ -285,10 +315,15 @@ async function main() {
   loadLocalEnv();
 
   const audioDir = getArg("--audio-dir");
+  const noAudioMode = getNoAudioMode();
+  const databaseTarget = assertCalibrationDatabaseTarget(
+    process.env.DATABASE_URL,
+    process.env.PABAL_ALLOW_NON_DISPOSABLE_CALIBRATION,
+  );
   const outputPath = getArg("--output");
   const readiness = getVoiceProviderReadiness();
 
-  if (!readiness.speechToText.available) {
+  if (!noAudioMode && !readiness.speechToText.available) {
     throw new Error(
       `Speech-to-text provider unavailable: ${readiness.speechToText.status}`,
     );
@@ -320,6 +355,7 @@ async function main() {
     const voiceNoteResult = await createVoiceNoteForScenario({
       audioDir,
       context,
+      noAudioMode,
       scenario,
     });
     const structured = await structureTenantVoiceNoteIntoAIProposal(
@@ -367,8 +403,12 @@ async function main() {
       }).length,
       reusedExistingProposal: structured.reusedExistingProposal,
       scenarioId: scenario.id,
+      speechToTextExpectedKeywordHits:
+        voiceNoteResult.speechToTextExpectedKeywordHits,
       speechToTextKeywordHits: voiceNoteResult.keywordHits,
+      speechToTextMatchedKeywords: voiceNoteResult.speechToTextMatchedKeywords,
       speechToTextRan: voiceNoteResult.speechToTextRan,
+      speechToTextSkippedReason: voiceNoteResult.speechToTextSkippedReason,
       speechToTextTranscriptLength:
         voiceNoteResult.speechToTextTranscriptLength,
       statuses: [...new Set(items.map((item) => item.status))],
@@ -411,11 +451,20 @@ async function main() {
   }
 
   const output = {
+    audioMode: noAudioMode ? "no-audio" : "audio-fixtures-required",
     audioDirUsed: audioDir,
     auditLogActions: [...new Set(allAuditLogs.map((log) => log.action))],
     auditLogCount: allAuditLogs.length,
     auditMetadataSafe: true,
     baseline,
+    calibrationDatabaseTarget: {
+      databaseName: databaseTarget.databaseName,
+      host: databaseTarget.host,
+      isDisposableDatabaseName: databaseTarget.isDisposableDatabaseName,
+      isExplicitlyConfirmed: databaseTarget.isExplicitlyConfirmed,
+      isLocalHost: databaseTarget.isLocalHost,
+      protocol: databaseTarget.protocol,
+    },
     finalBusinessDelta: diffBusinessCounts(baseline, afterAll),
     providerReadiness: {
       speechToText: readiness.speechToText.status,
@@ -443,8 +492,13 @@ async function main() {
   await prisma.$disconnect();
 }
 
-main().catch(async (error) => {
-  await prisma.$disconnect();
-  console.error(error);
-  process.exitCode = 1;
-});
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  main().catch(async (error) => {
+    await prisma.$disconnect();
+    console.error(error);
+    process.exitCode = 1;
+  });
+}
