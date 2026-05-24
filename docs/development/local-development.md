@@ -142,6 +142,17 @@ remains a mobile-web-first hosted SaaS application. See
 [`docs/development/local-launcher.md`](local-launcher.md) for usage and safety
 notes.
 
+## Managed Production Runtime
+
+The single-user Windows host for `http://pabal.creabooboard.win` uses a
+production build/start path on `127.0.0.1:3002`, supervised by NSSM. It is
+separate from local development and Playwright, and it must not use `next dev`.
+
+Use `docs/development/managed-production-runtime.md` for the operator workflow:
+prepare production assets, start with `corepack pnpm start`, configure NSSM,
+find logs, restart the service, and verify `/api/health`, `/api/ready`,
+`/sign-in`, `/today`, and the public domain.
+
 ## Playwright E2E Smoke
 
 The signed-in Playwright smoke suite uses the existing development auth provider

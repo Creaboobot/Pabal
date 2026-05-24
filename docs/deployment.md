@@ -9,6 +9,33 @@ Use `pnpm dev` for local development after copying `.env.example` to
 local development sign-in is needed, starting PostgreSQL, and applying
 migrations.
 
+## Local Managed Production Runtime
+
+The single-user Windows host uses a production build/start path for
+`http://pabal.creabooboard.win`; it must not rely on `next dev`. Runtime helpers
+live in `scripts/runtime/`, and the operator guide is
+`docs/development/managed-production-runtime.md`.
+
+Production preparation runs dependency install, Prisma client generation,
+`prisma:deploy`, and `next build`:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/runtime/prepare-production.ps1 -EnvFile .\.env.production.local
+```
+
+The managed runtime starts Pobal on the local port expected by the existing
+Cloudflared route:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/runtime/start-production.ps1 -EnvFile .\.env.production.local -HostName 127.0.0.1 -Port 3002
+```
+
+Use NSSM to supervise the PowerShell start script, restart on process failure,
+and write stdout/stderr logs to `%LOCALAPPDATA%\Pobal\logs`. The ignored
+`.env.production.local` file must contain stable `AUTH_SECRET` and `DATABASE_URL`
+values. The runtime scripts force `NODE_ENV=production` and do not generate or
+rotate secrets.
+
 ## Docker
 
 `docker compose up --build` starts PostgreSQL and the app container.
