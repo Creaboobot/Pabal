@@ -230,7 +230,7 @@ const targetEntityTypeSchema = {
 const patchFieldSchema = {
   additionalProperties: false,
   properties: {
-    key: { maxLength: 80, type: "string" },
+    key: { maxLength: 80, minLength: 1, type: "string" },
     sensitive: { type: "boolean" },
     value: { maxLength: 2000, type: "string" },
     valueType: {
@@ -248,7 +248,7 @@ const patchEntitySchema = {
     entityId: { ...nullableStringSchema, maxLength: 128 },
     entityType: targetEntityTypeSchema,
     label: { ...nullableStringSchema, maxLength: 180 },
-    role: { maxLength: 80, type: "string" },
+    role: { maxLength: 80, minLength: 1, type: "string" },
   },
   required: ["entityId", "entityType", "label", "role"],
   type: "object",
@@ -270,7 +270,6 @@ export const transcriptStructuringJsonSchema = {
   additionalProperties: false,
   properties: {
     confidence: { maximum: 1, minimum: 0, type: ["number", "null"] },
-    explanation: { maxLength: 2000, type: "string" },
     items: {
       items: {
         additionalProperties: false,
@@ -284,7 +283,7 @@ export const transcriptStructuringJsonSchema = {
             minimum: 0,
             type: ["number", "null"],
           },
-          explanation: { maxLength: 2000, type: "string" },
+          explanation: { maxLength: 2000, minLength: 1, type: "string" },
           needsClarification: { type: "boolean" },
           proposedPatch: {
             additionalProperties: false,
@@ -325,7 +324,7 @@ export const transcriptStructuringJsonSchema = {
           targetLookupEmail: { ...nullableStringSchema, maxLength: 320 },
           targetLookupName: { ...nullableStringSchema, maxLength: 180 },
           uncertaintyFlags: {
-            items: { maxLength: 120, type: "string" },
+            items: { maxLength: 120, minLength: 1, type: "string" },
             maxItems: 8,
             type: "array",
           },
@@ -349,8 +348,9 @@ export const transcriptStructuringJsonSchema = {
       minItems: 1,
       type: "array",
     },
-    proposalTitle: { maxLength: 180, type: "string" },
-    summary: { maxLength: 2000, type: "string" },
+    explanation: { maxLength: 2000, minLength: 1, type: "string" },
+    proposalTitle: { maxLength: 180, minLength: 1, type: "string" },
+    summary: { maxLength: 2000, minLength: 1, type: "string" },
   },
   required: ["proposalTitle", "summary", "explanation", "confidence", "items"],
   type: "object",
