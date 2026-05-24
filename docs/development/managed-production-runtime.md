@@ -4,6 +4,10 @@ This guide is for the single-user Windows host that serves Pobal at
 `http://pabal.creabooboard.win`. It replaces a manually run `next dev` process
 with a production build and a managed `next start` runtime on local port `3002`.
 
+Use this document as the script and service reference. For the operator sequence
+covering latest-main updates, restart validation, stale-session recovery, and
+rollback, follow `docs/operations/single-user-release-runbook.md`.
+
 The Cloudflared tunnel is managed outside this repository. Do not change the
 Cloudflared token, service, or routing unless runtime verification proves the
 domain no longer points at the local Pobal port.

@@ -180,7 +180,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/runtime/start-produc
 
 See
 [`docs/development/managed-production-runtime.md`](docs/development/managed-production-runtime.md)
-for NSSM setup, logs, restart commands, and health/domain verification.
+for NSSM setup, logs, restart commands, and health/domain verification. Use the
+single-user release runbook for the full update, validation, troubleshooting,
+and rollback checklist:
+[`docs/operations/single-user-release-runbook.md`](docs/operations/single-user-release-runbook.md).
 
 ### App shell routes
 

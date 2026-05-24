@@ -16,6 +16,9 @@ The single-user Windows host uses a production build/start path for
 live in `scripts/runtime/`, and the operator guide is
 `docs/development/managed-production-runtime.md`.
 
+For the full update, restart, validation, troubleshooting, and rollback
+checklist, use `docs/operations/single-user-release-runbook.md`.
+
 Production preparation runs dependency install, Prisma client generation,
 `prisma:deploy`, and `next build`:
 
