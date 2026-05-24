@@ -164,6 +164,24 @@ PostgreSQL, apply migrations, seed demo data, and launch the app on a selected
 `127.0.0.1` port. See
 [`docs/development/local-launcher.md`](docs/development/local-launcher.md).
 
+### Managed production runtime
+
+The single-user Windows host uses a production build/start path, not
+`next dev`, for `http://pabal.creabooboard.win`. The managed runtime keeps
+Pobal on `127.0.0.1:3002`, uses a stable ignored `.env.production.local`, and
+is supervised with NSSM.
+
+Prepare and smoke-test the production runtime:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/runtime/prepare-production.ps1 -EnvFile .\.env.production.local
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/runtime/start-production.ps1 -EnvFile .\.env.production.local -HostName 127.0.0.1 -Port 3002
+```
+
+See
+[`docs/development/managed-production-runtime.md`](docs/development/managed-production-runtime.md)
+for NSSM setup, logs, restart commands, and health/domain verification.
+
 ### App shell routes
 
 The primary mobile navigation is:
@@ -461,10 +479,13 @@ docker compose run --rm seed
 - `GET /api/health` returns a basic service health payload.
 - `GET /api/ready` validates runtime readiness and returns `503` when required
   runtime values such as `DATABASE_URL` or `AUTH_SECRET` are missing.
+- The managed production runtime health checker verifies local port `3002`,
+  `/sign-in`, `/today`, and `pabal.creabooboard.win` without using `next dev`.
 
 ### Developer docs
 
 - [Local development](docs/development/local-development.md)
+- [Managed production runtime](docs/development/managed-production-runtime.md)
 - [Quality gates](docs/development/quality-gates.md)
 - [Auth and tenancy](docs/development/auth-and-tenancy.md)
 - [Design system](docs/design-system.md)
