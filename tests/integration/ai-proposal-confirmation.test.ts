@@ -25,6 +25,7 @@ import { createTenantNeed } from "@/server/services/needs";
 import { createTenantNote } from "@/server/services/notes";
 import { createTenantPerson } from "@/server/services/people";
 import { TenantScopedEntityNotFoundError } from "@/server/services/relationship-entities";
+import { createTenantTask } from "@/server/services/tasks";
 import {
   createTenantContext,
   describeWithDatabase,
@@ -403,6 +404,67 @@ describeWithDatabase("AI proposal confirmation workflow", () => {
     expect(metadata).not.toContain("Sensitive task description");
   });
 
+  it("links an existing task target instead of creating a duplicate conversion task", async () => {
+    const data = await createProposalContext(
+      "proposal-existing-task-target@example.com",
+    );
+    const existingTask = await createTenantTask(data.context, {
+      meetingId: data.meeting.id,
+      noteId: data.note.id,
+      personId: data.person.id,
+      priority: "HIGH",
+      taskType: "FOLLOW_UP",
+      title: "Existing deployment checklist task",
+    });
+    const item = await createTenantAIProposalItem(data.context, {
+      actionType: "UPDATE",
+      aiProposalId: data.proposal.id,
+      explanation: "Would refine the existing task rationale.",
+      proposedPatch: {
+        whyNowRationale: "Do not create a duplicate task from this patch.",
+      },
+      targetEntityId: existingTask.id,
+      targetEntityType: "TASK",
+    });
+
+    const draft = await getTenantAIProposalItemTaskConversionDraft(
+      data.context,
+      {
+        aiProposalId: data.proposal.id,
+        aiProposalItemId: item.id,
+      },
+    );
+
+    expect(draft.conversionTargets.task).toMatchObject({
+      href: `/tasks/${existingTask.id}`,
+      id: existingTask.id,
+      label: existingTask.title,
+    });
+
+    const converted = await createTenantTaskFromAIProposalItem(data.context, {
+      aiProposalId: data.proposal.id,
+      aiProposalItemId: item.id,
+      task: {
+        taskType: "FOLLOW_UP",
+        title: "Duplicate task should not be created",
+      },
+    });
+
+    expect(converted.id).toBe(existingTask.id);
+    await expect(
+      prisma.task.count({
+        where: {
+          tenantId: data.context.tenantId,
+        },
+      }),
+    ).resolves.toBe(1);
+    await expect(
+      prisma.aIProposalItem.findUniqueOrThrow({
+        where: { id: item.id },
+      }),
+    ).resolves.toMatchObject({ status: "PENDING_REVIEW" });
+  });
+
   it("converts a suggested update into a meeting with source reference provenance", async () => {
     const data = await createProposalContext(
       "proposal-meeting-conversion@example.com",
@@ -501,6 +563,134 @@ describeWithDatabase("AI proposal confirmation workflow", () => {
     expect(metadata).toContain("summary");
     expect(metadata).not.toContain("proposedPatch");
     expect(metadata).not.toContain("Sensitive meeting summary");
+  });
+
+  it("converts an unclear suggested update manually without unsafe prefill or status changes", async () => {
+    const data = await createProposalContext(
+      "proposal-unclear-conversion@example.com",
+    );
+    const item = await createTenantAIProposalItem(data.context, {
+      actionType: "CREATE",
+      aiProposalId: data.proposal.id,
+      explanation: "Follow up after clarifying who owns the deployment checklist.",
+      proposedPatch: {
+        fields: [
+          {
+            key: "title",
+            sensitive: true,
+            value: "Confidential proposed title must not prefill",
+            valueType: "STRING",
+          },
+          {
+            key: "description",
+            sensitive: true,
+            value: "Confidential proposed description must not prefill",
+            valueType: "STRING",
+          },
+          {
+            key: "dueAt",
+            sensitive: false,
+            value: "2026-05-25T15:00:00.000Z",
+            valueType: "DATE",
+          },
+        ],
+        kind: "CREATE_TASK",
+        reviewOnly: true,
+      },
+      status: "NEEDS_CLARIFICATION",
+      targetEntityId: data.person.id,
+      targetEntityType: "PERSON",
+    });
+
+    const draft = await getTenantAIProposalItemTaskConversionDraft(
+      data.context,
+      {
+        aiProposalId: data.proposal.id,
+        aiProposalItemId: item.id,
+      },
+    );
+
+    expect(draft.initialValues).toMatchObject({
+      description:
+        "Follow up after clarifying who owns the deployment checklist.",
+      personId: data.person.id,
+      title: "Follow up after clarifying who owns the deployment checklist.",
+    });
+    expect(draft.initialValues.dueAt?.toISOString()).toBe(
+      "2026-05-25T15:00:00.000Z",
+    );
+
+    const task = await createTenantTaskFromAIProposalItem(data.context, {
+      aiProposalId: data.proposal.id,
+      aiProposalItemId: item.id,
+      task: {
+        description: "User-confirmed task details after clarification.",
+        dueAt: draft.initialValues.dueAt,
+        meetingId: data.meeting.id,
+        noteId: data.note.id,
+        personId: data.person.id,
+        priority: "MEDIUM",
+        taskType: "FOLLOW_UP",
+        title: "Clarified deployment checklist follow-up",
+      },
+    });
+
+    expect(task).toMatchObject({
+      description: "User-confirmed task details after clarification.",
+      personId: data.person.id,
+      title: "Clarified deployment checklist follow-up",
+    });
+    await expect(
+      prisma.aIProposalItem.findUniqueOrThrow({
+        where: { id: item.id },
+      }),
+    ).resolves.toMatchObject({ status: "NEEDS_CLARIFICATION" });
+
+    const profile = await getTenantAIProposalProfile(
+      data.context,
+      data.proposal.id,
+    );
+    if (!profile) {
+      throw new Error("Expected proposal profile after conversion");
+    }
+    const conversionTargets = profile.itemConversionTargets[item.id];
+    if (!conversionTargets) {
+      throw new Error("Expected proposal item conversion targets");
+    }
+
+    expect(conversionTargets.task).toMatchObject({
+      href: `/tasks/${task.id}`,
+      id: task.id,
+      label: task.title,
+    });
+    await expect(
+      prisma.sourceReference.findMany({
+        where: {
+          sourceEntityId: item.id,
+          sourceEntityType: "AI_PROPOSAL_ITEM",
+          targetEntityId: task.id,
+          targetEntityType: "TASK",
+          tenantId: data.context.tenantId,
+        },
+      }),
+    ).resolves.toHaveLength(1);
+
+    const auditLogs = await prisma.auditLog.findMany({
+      where: {
+        action: {
+          in: ["task.created", "ai_proposal_item.converted_to_task"],
+        },
+        tenantId: data.context.tenantId,
+      },
+    });
+    const metadata = JSON.stringify(
+      auditLogs.map((auditLog) => auditLog.metadata),
+    );
+
+    expect(metadata).toContain(task.id);
+    expect(metadata).not.toContain("Confidential proposed title");
+    expect(metadata).not.toContain("Confidential proposed description");
+    expect(metadata).not.toContain("proposedPatch");
   });
 
   it("rejects cross-tenant proposal item conversion attempts", async () => {

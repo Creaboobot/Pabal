@@ -106,7 +106,12 @@ export function TaskForm({
     initialTasksActionState,
   );
   const [pending, startTransition] = useTransition();
-  const cancelHref = taskId ? `/tasks/${taskId}` : "/tasks";
+  const sourceProposalHref = initialValues?.sourceAIProposalId
+    ? `/proposals/${initialValues.sourceAIProposalId}`
+    : null;
+  const cancelHref = taskId
+    ? `/tasks/${taskId}`
+    : sourceProposalHref ?? "/tasks";
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

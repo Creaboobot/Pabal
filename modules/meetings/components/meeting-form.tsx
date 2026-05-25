@@ -62,7 +62,12 @@ export function MeetingForm({
     initialMeetingActionState,
   );
   const [pending, startTransition] = useTransition();
-  const cancelHref = meetingId ? `/meetings/${meetingId}` : "/meetings";
+  const sourceProposalHref = initialValues?.sourceAIProposalId
+    ? `/proposals/${initialValues.sourceAIProposalId}`
+    : null;
+  const cancelHref = meetingId
+    ? `/meetings/${meetingId}`
+    : sourceProposalHref ?? "/meetings";
   const defaultOccurredAt = initialValues?.occurredAt ?? new Date();
   const defaultSourceType = editableRecordSourceTypes.some(
     (sourceType) => sourceType === initialValues?.sourceType,

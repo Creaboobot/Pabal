@@ -6,7 +6,10 @@ import {
 } from "@prisma/client";
 
 import { prisma } from "@/server/db/prisma";
-import { findAIProposalItemForProposal } from "@/server/repositories/ai-proposal-items";
+import {
+  findAIProposalItemById,
+  findAIProposalItemForProposal,
+} from "@/server/repositories/ai-proposal-items";
 import { findAIProposalById } from "@/server/repositories/ai-proposals";
 import { createMeeting, findMeetingById } from "@/server/repositories/meetings";
 import {
@@ -410,36 +413,74 @@ async function conversionTargetsForItem(
   aiProposalItemId: string,
   db?: Prisma.TransactionClient,
 ): Promise<AIProposalItemConversionTargets> {
-  const references = await listSourceReferencesForSource(
+  const [item, references] = await Promise.all([
+    findAIProposalItemById(
+      {
+        tenantId: context.tenantId,
+        aiProposalItemId,
+      },
+      db,
+    ),
+    listSourceReferencesForSource(
+      {
+        tenantId: context.tenantId,
+        sourceEntityId: aiProposalItemId,
+        sourceEntityType: "AI_PROPOSAL_ITEM",
+      },
+      db,
+    ),
+  ]);
+
+  if (!item) {
+    throw new TenantScopedEntityNotFoundError(
+      "AI_PROPOSAL_ITEM",
+      aiProposalItemId,
+    );
+  }
+
+  const proposal = await findAIProposalById(
     {
       tenantId: context.tenantId,
-      sourceEntityId: aiProposalItemId,
-      sourceEntityType: "AI_PROPOSAL_ITEM",
+      aiProposalId: item.aiProposalId,
     },
     db,
   );
+
+  if (!proposal) {
+    throw new TenantScopedEntityNotFoundError(
+      "AI_PROPOSAL",
+      item.aiProposalId,
+    );
+  }
+
   const taskReference = references.find(
     (reference) => reference.targetEntityType === "TASK",
   );
   const meetingReference = references.find(
     (reference) => reference.targetEntityType === "MEETING",
   );
+  const taskTargetId =
+    taskReference?.targetEntityId ??
+    targetCandidateForType(item, proposal, "TASK");
+  const meetingTargetId =
+    meetingReference?.targetEntityId ??
+    targetCandidateForType(item, proposal, "MEETING");
 
   const [task, meeting] = await Promise.all([
-    taskReference
+    taskTargetId
       ? findTaskById(
           {
             tenantId: context.tenantId,
-            taskId: taskReference.targetEntityId,
+            taskId: taskTargetId,
           },
           db,
         )
       : Promise.resolve(null),
-    meetingReference
+    meetingTargetId
       ? findMeetingById(
           {
             tenantId: context.tenantId,
-            meetingId: meetingReference.targetEntityId,
+            meetingId: meetingTargetId,
           },
           db,
         )

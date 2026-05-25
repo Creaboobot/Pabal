@@ -86,9 +86,15 @@ export default async function NewMeetingPage({
       <PageHeader
         actions={
           <Button asChild variant="ghost">
-            <Link href="/meetings">
+            <Link
+              href={
+                conversionDraft
+                  ? `/proposals/${conversionDraft.initialValues.sourceAIProposalId}`
+                  : "/meetings"
+              }
+            >
               <ArrowLeft aria-hidden="true" className="mr-2 size-4" />
-              Meetings
+              {conversionDraft ? "Suggested update" : "Meetings"}
             </Link>
           </Button>
         }
