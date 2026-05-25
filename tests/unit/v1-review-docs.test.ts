@@ -114,7 +114,10 @@ describe("V1 review documentation readiness", () => {
   });
 
   it("records the single-user core regression pass evidence", () => {
+    const ciWorkflow = readRepoFile(".github/workflows/ci.yml");
     const releaseReadiness = readRepoFile("docs/review/v1-release-readiness.md");
+    const walkthrough = readRepoFile("docs/review/v1-review-walkthrough.md");
+    const localDevelopment = readRepoFile("docs/development/local-development.md");
     const regression = readRepoFile(
       "docs/review/single-user-core-regression-task-12.md",
     );
@@ -135,5 +138,17 @@ describe("V1 review documentation readiness", () => {
     expect(regression).toContain("LinkedIn automation");
     expect(regression).toMatch(/No scraping, browser/i);
     expect(regression).toMatch(/Suggested updates remain review-only/i);
+    expect(regression).toMatch(/latest PR CI/i);
+    expect(regression).toMatch(/Docker and Compose steps/i);
+
+    expect(ciWorkflow).toContain(
+      "corepack pnpm exec next start --hostname 127.0.0.1 --port 3100",
+    );
+    expect(ciWorkflow).toContain("Upload Playwright diagnostics");
+    expect(ciWorkflow).not.toContain(
+      "rm -rf .next && corepack pnpm exec next dev",
+    );
+    expect(walkthrough).toMatch(/CI[\s\S]*next start/i);
+    expect(localDevelopment).toMatch(/CI[\s\S]*next start/i);
   });
 });

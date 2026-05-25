@@ -185,7 +185,7 @@ corepack pnpm prisma:seed
 corepack pnpm test:e2e
 ```
 
-Playwright starts the Next.js dev server on `http://127.0.0.1:3100` with
+Local Playwright starts the Next.js dev server on `http://127.0.0.1:3100` with
 `corepack pnpm exec next dev --hostname 127.0.0.1 --port 3100`,
 `ENABLE_DEV_AUTH=true`,
 `SPEECH_TO_TEXT_PROVIDER=mock`, `TRANSCRIPT_STRUCTURING_PROVIDER=mock`,
@@ -203,7 +203,9 @@ repair deterministic demo-owned records and references, including older
 not safely normalize arbitrary old application data; if a non-demo row creates
 an unsafe uniqueness conflict, use a fresh disposable local database for review.
 CI applies migrations with `prisma:deploy`, seeds deterministic demo data with
-`SEED_DEMO_DATA=true`, then runs the browser suite.
+`SEED_DEMO_DATA=true`, then runs the browser suite against the already-created
+production build with
+`corepack pnpm exec next start --hostname 127.0.0.1 --port 3100`.
 
 ## Voice Transcription And Review
 

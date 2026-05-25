@@ -1,6 +1,6 @@
 # Single-User Core Regression Pass - Task 12
 
-Status: green - ready for review.
+Status: review-fix applied; latest PR CI must be checked before Task 13.
 
 Date: 2026-05-25
 
@@ -46,6 +46,12 @@ mutation.
 - After adding this report, the doc guard passed with 6 tests, the full
   unit/integration command passed with 382 tests, and production build passed.
 - `git diff --check` passed.
+- Review feedback on the first PR handoff found GitHub Actions red at the
+  Playwright smoke gate while Docker and Docker Compose checks were skipped.
+  The narrow follow-up keeps the CI production build and starts Playwright with
+  `next start` instead of deleting `.next` and falling back to `next dev`. The
+  latest PR head must show the full CI job, including Docker and Compose steps,
+  passing before Task 13 starts.
 
 ## Findings
 
@@ -90,4 +96,5 @@ mutation.
 ## Recommendation
 
 No blocking core workflow regression was found. Task 12 is ready for review with
-the evidence above. Continue to Task 13 only after review confirms this pass.
+the evidence above once the latest PR CI is green. Continue to Task 13 only
+after review confirms this pass.
