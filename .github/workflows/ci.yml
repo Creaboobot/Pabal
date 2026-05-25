@@ -95,6 +95,8 @@ jobs:
         run: pnpm prisma:seed
 
       - name: Playwright smoke tests
+        env:
+          PLAYWRIGHT_WEB_SERVER_COMMAND: rm -rf .next && corepack pnpm exec next dev --hostname 127.0.0.1 --port 3100
         run: pnpm test:e2e
 
       - name: Docker build
