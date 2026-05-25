@@ -104,8 +104,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          corepack pnpm exec next start --hostname 127.0.0.1 --port 3100 > .next-playwright-server.log 2>&1 &
-          echo "$!" > .next-playwright-server.pid
+          corepack pnpm exec next start --hostname 127.0.0.1 --port 3100 > playwright-server.log 2>&1 &
+          echo "$!" > playwright-server.pid
 
           for attempt in {1..60}; do
             if curl --fail --silent --show-error http://127.0.0.1:3100/api/health >/tmp/pabal-playwright-health.json; then
@@ -114,9 +114,9 @@ jobs:
               exit 0
             fi
 
-            if ! kill -0 "$(cat .next-playwright-server.pid)" 2>/dev/null; then
+            if ! kill -0 "$(cat playwright-server.pid)" 2>/dev/null; then
               echo "Playwright web server exited before becoming healthy"
-              cat .next-playwright-server.log
+              cat playwright-server.log
               exit 1
             fi
 
@@ -125,7 +125,7 @@ jobs:
           done
 
           echo "Playwright web server did not become healthy in time"
-          cat .next-playwright-server.log
+          cat playwright-server.log
           exit 1
 
       - name: Playwright smoke tests
@@ -137,8 +137,8 @@ jobs:
       - name: Stop Playwright web server
         if: always()
         run: |
-          if [ -f .next-playwright-server.pid ]; then
-            kill "$(cat .next-playwright-server.pid)" 2>/dev/null || true
+          if [ -f playwright-server.pid ]; then
+            kill "$(cat playwright-server.pid)" 2>/dev/null || true
           fi
 
       - name: Upload Playwright diagnostics
@@ -147,7 +147,7 @@ jobs:
         with:
           name: playwright-diagnostics
           path: |
-            .next-playwright-server.log
+            playwright-server.log
             test-results/**
             playwright-report/**
           if-no-files-found: ignore
