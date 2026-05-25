@@ -48,10 +48,11 @@ mutation.
 - `git diff --check` passed.
 - Review feedback on the first PR handoff found GitHub Actions red at the
   Playwright smoke gate while Docker and Docker Compose checks were skipped.
-  The narrow follow-up keeps the CI production build and starts Playwright with
-  `next start` instead of deleting `.next` and falling back to `next dev`. The
-  latest PR head must show the full CI job, including Docker and Compose steps,
-  passing before Task 13 starts.
+  The narrow follow-up keeps the CI production build, starts it explicitly with
+  `next start`, and runs Playwright with `PLAYWRIGHT_SKIP_WEB_SERVER=true`
+  instead of deleting `.next` and falling back to `next dev`. The latest PR head
+  must show the full CI job, including Docker and Compose steps, passing before
+  Task 13 starts.
 
 ## Findings
 

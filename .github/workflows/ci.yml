@@ -94,10 +94,52 @@ jobs:
           SEED_DEMO_DATA: "true"
         run: pnpm prisma:seed
 
+      - name: Start Playwright web server
+        env:
+          AUTH_SECRET: playwright-local-smoke-test-secret
+          BILLING_PROVIDER: disabled
+          MICROSOFT_GRAPH_PROVIDER: disabled
+          SPEECH_TO_TEXT_PROVIDER: mock
+          TRANSCRIPT_STRUCTURING_PROVIDER: mock
+        run: |
+          set -euo pipefail
+
+          corepack pnpm exec next start --hostname 127.0.0.1 --port 3100 > .next-playwright-server.log 2>&1 &
+          echo "$!" > .next-playwright-server.pid
+
+          for attempt in {1..60}; do
+            if curl --fail --silent --show-error http://127.0.0.1:3100/api/health >/tmp/pabal-playwright-health.json; then
+              echo "Playwright web server is healthy"
+              cat /tmp/pabal-playwright-health.json
+              exit 0
+            fi
+
+            if ! kill -0 "$(cat .next-playwright-server.pid)" 2>/dev/null; then
+              echo "Playwright web server exited before becoming healthy"
+              cat .next-playwright-server.log
+              exit 1
+            fi
+
+            echo "Waiting for Playwright web server health check: attempt $attempt"
+            sleep 2
+          done
+
+          echo "Playwright web server did not become healthy in time"
+          cat .next-playwright-server.log
+          exit 1
+
       - name: Playwright smoke tests
         env:
-          PLAYWRIGHT_WEB_SERVER_COMMAND: 'bash -lc "set -o pipefail; corepack pnpm exec next start --hostname 127.0.0.1 --port 3100 2>&1 | tee .next-playwright-server.log"'
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:3100
+          PLAYWRIGHT_SKIP_WEB_SERVER: "true"
         run: pnpm test:e2e
+
+      - name: Stop Playwright web server
+        if: always()
+        run: |
+          if [ -f .next-playwright-server.pid ]; then
+            kill "$(cat .next-playwright-server.pid)" 2>/dev/null || true
+          fi
 
       - name: Upload Playwright diagnostics
         if: failure()

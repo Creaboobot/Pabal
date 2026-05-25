@@ -21,9 +21,10 @@ For local browser smoke checks, seed the demo workspace and run
 do not expose bare `pnpm` on `PATH` can still run the smoke suite. The suite
 uses development auth only in non-production test environments. CI applies
 migrations, reseeds deterministic demo data with `SEED_DEMO_DATA=true`, keeps
-the earlier production build, then runs the same browser suite with
-`corepack pnpm exec next start --hostname 127.0.0.1 --port 3100` so Docker and
-Compose checks stay behind a production-build smoke gate.
+the earlier production build, starts it with
+`corepack pnpm exec next start --hostname 127.0.0.1 --port 3100`, then runs the
+same browser suite with `PLAYWRIGHT_SKIP_WEB_SERVER=true` so Docker and Compose
+checks stay behind a production-build smoke gate.
 
 ## 1. Sign In
 
