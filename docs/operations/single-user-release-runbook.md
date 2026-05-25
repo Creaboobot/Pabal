@@ -103,6 +103,17 @@ Expected result: the command ends with
 If `prisma:deploy` fails, do not start the new build. Capture the exact command
 failure and leave the current service running if possible.
 
+## Backup Before Risky Changes
+
+Before production runtime updates, migration-bearing changes, or database
+maintenance, follow
+[`docs/operations/data-safety-runbook.md`](data-safety-runbook.md). At minimum,
+create a PostgreSQL backup outside the repository and rehearse restore against
+a disposable database before relying on the backup for rollback.
+
+Do not store backup files or JSON exports in the repository, GitHub, or Notion.
+Do not restore into the active production database during a rehearsal.
+
 ## Restart NSSM Service
 
 Restart the managed service:

@@ -154,4 +154,44 @@ describe("V1 review documentation readiness", () => {
     expect(walkthrough).toMatch(/CI[\s\S]*pnpm exec next dev/i);
     expect(localDevelopment).toMatch(/CI[\s\S]*pnpm exec next dev/i);
   });
+
+  it("records the data safety runbook and rehearsal boundaries", () => {
+    const dataSafetyRunbook = readRepoFile(
+      "docs/operations/data-safety-runbook.md",
+    );
+    const dataSafetyEvidence = readRepoFile(
+      "docs/review/data-safety-task-13.md",
+    );
+    const releaseRunbook = readRepoFile(
+      "docs/operations/single-user-release-runbook.md",
+    );
+    const releaseReadiness = readRepoFile(
+      "docs/review/v1-release-readiness.md",
+    );
+    const backupScript = readRepoFile("scripts/runtime/backup-postgres.ps1");
+
+    expect(dataSafetyRunbook).toContain("pg_dump.exe");
+    expect(dataSafetyRunbook).toContain("pg_restore.exe");
+    expect(dataSafetyRunbook).toContain("PABAL_RESTORE_DATABASE_URL");
+    expect(dataSafetyRunbook).toMatch(/disposable\s+restore\s+database/i);
+    expect(dataSafetyRunbook).toMatch(/Do not commit `.env.local`/i);
+    expect(dataSafetyRunbook).toMatch(/outside the repository/i);
+    expect(dataSafetyRunbook).toMatch(/Workspace export requires owner\/admin/i);
+    expect(dataSafetyRunbook).toMatch(/Archive is reversible soft deletion/i);
+    expect(dataSafetyRunbook).toMatch(/not a product retention policy/i);
+
+    expect(dataSafetyEvidence).toContain("scripts/runtime/backup-postgres.ps1");
+    expect(dataSafetyEvidence).toContain("data-safety-runbook.md");
+    expect(dataSafetyEvidence).toMatch(/raw audio is not retained by\s+default/i);
+    expect(dataSafetyEvidence).toMatch(/retention duration/i);
+    expect(releaseRunbook).toContain("data-safety-runbook.md");
+    expect(releaseReadiness).toContain("data-safety-task-13.md");
+
+    expect(backupScript).toContain("pg_dump.exe");
+    expect(backupScript).toContain("pg_restore.exe");
+    expect(backupScript).toContain("psql.exe");
+    expect(backupScript).toContain("Restore rehearsal target must be a different disposable database");
+    expect(backupScript).not.toContain("Write-Host $sourceUrl");
+    expect(backupScript).not.toContain("Write-Host $restoreUrl");
+  });
 });

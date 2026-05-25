@@ -17,6 +17,8 @@ documentation refresh, and signed-in Playwright smoke coverage were merged.
 
 Current core workflow regression evidence is recorded in
 [`single-user-core-regression-task-12.md`](single-user-core-regression-task-12.md).
+Current data safety evidence is recorded in
+[`data-safety-task-13.md`](data-safety-task-13.md).
 
 ## Route And Navigation Findings
 
@@ -65,6 +67,9 @@ Current core workflow regression evidence is recorded in
   sanitization.
 - Archive controls restore supported records but do not implement permanent
   deletion, retention jobs, audit deletion, or legal automation.
+- PostgreSQL backup and disposable restore rehearsal use
+  `scripts/runtime/backup-postgres.ps1` and the data safety runbook; backup
+  artifacts stay outside the repository.
 
 ## Current V1 Boundaries
 

@@ -18,6 +18,9 @@ live in `scripts/runtime/`, and the operator guide is
 
 For the full update, restart, validation, troubleshooting, and rollback
 checklist, use `docs/operations/single-user-release-runbook.md`.
+For database backup, disposable restore rehearsal, JSON export, archive/restore,
+and retention-visibility checks, use
+`docs/operations/data-safety-runbook.md`.
 
 Production preparation runs dependency install, Prisma client generation,
 `prisma:deploy`, and `next build`:
