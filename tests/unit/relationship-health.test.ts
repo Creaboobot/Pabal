@@ -199,6 +199,14 @@ describe("relationship health computation", () => {
     expect(health.reasons.map((reason) => reason.type)).not.toContain(
       "ACTIVE_INTRODUCTION",
     );
+    expect(health.reasons).toContainEqual(
+      expect.objectContaining({
+        explanation:
+          'Suggested update "Review extracted context" is waiting for review.',
+        label: "Pending suggested update",
+        type: "PENDING_AI_PROPOSAL",
+      }),
+    );
 
     const capabilityOnly = buildRelationshipHealth(
       baseFacts({

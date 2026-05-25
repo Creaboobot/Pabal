@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
+  ArrowRight,
   ClipboardPenLine,
   Mic,
   NotebookPen,
@@ -57,8 +58,10 @@ const captureSurfaces: CaptureSurface[] = [
     icon: Mic,
   },
   {
-    title: "Relationship lead",
-    description: "Person and company context held as a read-only placeholder.",
+    title: "People and companies",
+    description: "Add relationship context before or after a meeting.",
+    href: "/people/new",
+    actionLabel: "Add person",
     icon: UserPlus,
   },
 ];
@@ -110,14 +113,24 @@ export default async function CapturePage() {
       </section>
 
       <CockpitCard title="Current capture memory">
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="secondary">{summary.capture.notes} notes</Badge>
-          <Badge variant="secondary">
-            {summary.capture.voiceNotes} voice notes
-          </Badge>
-          <Badge variant="outline">
-            {summary.capture.pendingProposals} suggested updates pending
-          </Badge>
+        <div className="grid gap-3">
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="secondary">{summary.capture.notes} notes</Badge>
+            <Badge variant="secondary">
+              {summary.capture.voiceNotes} voice notes
+            </Badge>
+            <Badge variant="outline">
+              {summary.capture.pendingProposals} suggested updates pending
+            </Badge>
+          </div>
+          {summary.capture.pendingProposals > 0 ? (
+            <Button asChild className="w-fit" size="sm" variant="outline">
+              <Link href="/proposals">
+                Review suggested updates
+                <ArrowRight aria-hidden="true" className="ml-2 size-4" />
+              </Link>
+            </Button>
+          ) : null}
         </div>
       </CockpitCard>
     </div>

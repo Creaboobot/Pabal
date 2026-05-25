@@ -134,7 +134,7 @@ async function expectOpportunitiesWorkflow(page: Page) {
 
 async function expectSuggestedUpdatesWorkflow(page: Page) {
   await expectSectionHeading(page, "Review boundary");
-  await expect(page.getByText(/Approval means the item is conceptually accepted/)).toBeVisible();
+  await expect(page.getByText(/Approving an item records your review decision only/)).toBeVisible();
 }
 
 async function expectFeatureReadinessWorkflow(page: Page) {

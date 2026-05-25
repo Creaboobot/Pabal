@@ -63,9 +63,8 @@ export default async function VoiceNotesPage() {
 
       <CockpitCard title="Transcript review" value={voiceNotes.length}>
         <p className="text-sm leading-6 text-muted-foreground">
-          Raw audio is not retained by default. This index shows stored
-          transcripts and retention metadata only; re-transcription and bulk
-          actions are not available here.
+          Raw audio is not retained by default. Open a voice note to review the
+          transcript and create a suggested update when the text is ready.
         </p>
       </CockpitCard>
 
@@ -123,7 +122,7 @@ export default async function VoiceNotesPage() {
               <Link href="/capture/voice">Record first voice note</Link>
             </Button>
           }
-          description="Record a short voice note, transcribe it through the configured provider, then review the stored transcript."
+          description="Record a short voice note, review the transcript, and create a suggested update when there is relationship context to capture."
           icon={Mic}
           title="No voice notes yet"
         />

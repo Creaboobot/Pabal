@@ -75,7 +75,7 @@ export function PastedMeetingCaptureForm({
 
       <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm leading-6 text-amber-900">
         Pasted notes are stored exactly as provided. This flow does not parse,
-        summarise, extract actions, create AI proposals, or call Microsoft
+        summarise, extract actions, create suggested updates, or call Microsoft
         services.
       </div>
 

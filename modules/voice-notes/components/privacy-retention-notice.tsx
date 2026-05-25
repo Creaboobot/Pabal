@@ -17,7 +17,7 @@ export function PrivacyRetentionNotice() {
           </p>
           <p>
             Editing saves a reviewed transcript only. No automatic record
-            updates, mentions, AI proposals, or structured extraction are
+            updates, mentions, suggested updates, or structured extraction are
             created in this step.
           </p>
         </div>

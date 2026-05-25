@@ -62,7 +62,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   return (
     <div className="space-y-6">
       <PageHeader
-        description="Tenant-scoped keyword lookup across structured network records."
+        description="Find people, notes, tasks, meetings, and source-linked relationship context in this workspace."
         eyebrow="Network lookup"
         title="Search"
       />
@@ -117,12 +117,12 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             </p>
           </div>
         </CockpitCard>
-        <CockpitCard title="Structured keyword">
+        <CockpitCard title="Workspace lookup">
           <div className="flex gap-3">
             <ShieldCheck aria-hidden="true" className="size-5 text-primary" />
             <p className="text-sm leading-6 text-muted-foreground">
-              This search uses no AI, embeddings, pgvector, semantic ranking,
-              external lookup, or background index.
+              Results stay within this workspace and link back to the records
+              that hold the source context.
             </p>
           </div>
         </CockpitCard>
@@ -199,7 +199,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         </section>
       ) : (
         <EmptyState
-          description="Enter a keyword to search active records in this workspace. This is structured keyword search, not semantic search."
+          description="Enter a person, company, meeting topic, task, commitment, need, capability, suggested update, or voice note keyword."
           icon={FileSearch}
           title="Search your workspace"
         />

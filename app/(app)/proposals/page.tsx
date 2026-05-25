@@ -74,9 +74,8 @@ export default async function ProposalsPage() {
         <div className="grid gap-4">
           <CockpitCard title="Review boundary">
             <p className="text-sm leading-6 text-muted-foreground">
-              Approval means the item is conceptually accepted. Step 9 does not
-              apply patches, create records, call AI providers, or change target
-              records.
+              Approving an item records your review decision only. Use Create
+              task or Create meeting on an item when you want to act on it.
             </p>
           </CockpitCard>
           <ProposalSection
@@ -99,10 +98,10 @@ export default async function ProposalsPage() {
         <EmptyState
           action={
             <Button asChild variant="outline">
-              <Link href="/today">Back to Today</Link>
+              <Link href="/capture">Capture context</Link>
             </Button>
           }
-          description="Seed demo data to preview the suggested update review framework. This step does not generate updates."
+          description="Capture a voice note or paste meeting notes, then return here to review any suggested updates before acting."
           icon={Sparkles}
           title="No suggested updates to review"
         />

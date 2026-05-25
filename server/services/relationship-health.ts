@@ -507,11 +507,11 @@ function buildReasons(facts: RelationshipHealthFacts, now: Date) {
 
   for (const proposal of facts.proposals) {
     reasons.push({
-      explanation: `Proposal "${truncate(
+      explanation: `Suggested update "${truncate(
         proposal.title,
-      )}" is waiting for status-only review.`,
+      )}" is waiting for review.`,
       href: `/proposals/${proposal.id}`,
-      label: "Pending proposal",
+      label: "Pending suggested update",
       relatedEntityId: proposal.id,
       relatedEntityType: "AI_PROPOSAL",
       severity: "MEDIUM",

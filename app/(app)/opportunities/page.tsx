@@ -41,7 +41,7 @@ export default async function OpportunitiesPage() {
             </Button>
           </div>
         }
-        description="Manual relationship inputs for needs and capabilities. Nothing here is matched or recommended automatically."
+        description="Relationship needs and capabilities you may want to remember for future follow-up."
         eyebrow="Manual inputs"
         title="Opportunities"
       />
@@ -151,8 +151,8 @@ export default async function OpportunitiesPage() {
           <div className="flex gap-3">
             <BadgeCheck aria-hidden="true" className="size-5 text-primary" />
             <p className="text-sm leading-6 text-muted-foreground">
-              Capability records are manually maintained. Pabal does not score
-              fit or run matching here.
+              Capability records preserve useful experience, access, and
+              context for future relationship work.
             </p>
           </div>
         </CockpitCard>

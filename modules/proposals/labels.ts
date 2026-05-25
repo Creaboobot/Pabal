@@ -65,7 +65,7 @@ export function sourceEntityTypeLabel(entityType: SourceEntityType) {
     COMMITMENT: "Commitment",
     COMPANY: "Company",
     COMPANY_AFFILIATION: "Company affiliation",
-    INTRODUCTION_SUGGESTION: "Legacy internal record",
+    INTRODUCTION_SUGGESTION: "Retired relationship suggestion",
     MEETING: "Meeting",
     MEETING_PARTICIPANT: "Meeting participant",
     NEED: "Need",
