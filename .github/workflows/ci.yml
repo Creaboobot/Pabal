@@ -96,8 +96,19 @@ jobs:
 
       - name: Playwright smoke tests
         env:
-          PLAYWRIGHT_WEB_SERVER_COMMAND: corepack pnpm exec next start --hostname 127.0.0.1 --port 3100
+          PLAYWRIGHT_WEB_SERVER_COMMAND: 'bash -lc "set -o pipefail; corepack pnpm exec next start --hostname 127.0.0.1 --port 3100 2>&1 | tee .next-playwright-server.log"'
         run: pnpm test:e2e
+
+      - name: Upload Playwright diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-diagnostics
+          path: |
+            .next-playwright-server.log
+            test-results/**
+            playwright-report/**
+          if-no-files-found: ignore
 
       - name: Docker build
         run: docker build .
