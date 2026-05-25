@@ -111,3 +111,15 @@ retention enforcement, and full data-subject request workflows are deferred to
 later steps and require separate approval.
 
 This document is product and engineering guidance, not legal advice.
+
+## Backup And Restore Rehearsal
+
+The single-user data safety operator flow lives in
+[`docs/operations/data-safety-runbook.md`](operations/data-safety-runbook.md).
+It covers PostgreSQL backup, disposable restore rehearsal, JSON export checks,
+archive/restore checks, and retention-visibility review.
+
+Backup files and JSON exports are sensitive artifacts and must stay outside the
+repository, GitHub, and Notion. The current runbook is operational guidance for
+the local-hosted test phase, not a permanent deletion, erasure, GDPR/DSAR, or
+automated retention workflow.
