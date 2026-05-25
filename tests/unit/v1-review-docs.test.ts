@@ -126,7 +126,9 @@ describe("V1 review documentation readiness", () => {
       "Capture source memory -> review Suggested updates -> act through Tasks, Meetings, and Relationship attention",
     );
     expect(regression).toMatch(/corepack pnpm check` passed/i);
-    expect(regression).toMatch(/382 tests/i);
+    expect(regression).toMatch(/382 unit\/integration tests/i);
+    expect(regression).toContain("pabal_task12_regression_0525");
+    expect(regression).toContain("pabal_task12_e2e_retry_0525");
     expect(regression).toMatch(/corepack pnpm test:e2e` passed with 30 mobile Playwright tests/i);
     expect(regression).toMatch(/next start` on `127\.0\.0\.1:3122`/i);
     expect(regression).toMatch(/No blocking core workflow regression was found/i);

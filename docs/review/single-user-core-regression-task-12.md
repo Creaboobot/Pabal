@@ -26,15 +26,16 @@ mutation.
 - `corepack pnpm install --frozen-lockfile` passed.
 - `corepack pnpm prisma:generate` passed.
 - `corepack pnpm prisma:deploy` passed against disposable PostgreSQL database
-  `pabal_task12`.
+  `pabal_task12_regression_0525`.
 - `SEED_DEMO_DATA=true corepack pnpm prisma:seed` passed on a fresh disposable
   database.
 - `corepack pnpm check` passed with `DATABASE_URL` set: Prisma generate,
-  Prisma validate, lint, typecheck, unit/integration tests, and production
+  Prisma validate, lint, typecheck, 382 unit/integration tests, and production
   build.
 - After the full integration suite reset the shared database, the browser smoke
-  path was rerun against a fresh disposable database `pabal_task12_e2e` with
-  migrations and deterministic demo seed reapplied.
+  path was rerun against a fresh disposable database
+  `pabal_task12_e2e_retry_0525` with migrations and deterministic demo seed
+  reapplied.
 - `corepack pnpm test:e2e` passed with 30 mobile Playwright tests: unauthenticated
   redirects, health endpoint, development-auth sign-in, review-critical routes,
   and seeded deep links.
@@ -81,6 +82,10 @@ mutation.
   non-demo default tenant for `demo@pobal.local`. The deterministic seed correctly
   refused to claim that conflicting tenant. Rerunning against a fresh disposable
   database fixed the test environment and produced a clean pass.
+- A later Playwright attempt lost its local database connection because the
+  task-local PostgreSQL helper was fast-shutdown during setup. Restarting that
+  same disposable PostgreSQL instance and rerunning against
+  `pabal_task12_e2e_retry_0525` produced the clean 30-test pass recorded above.
 
 ## Recommendation
 
