@@ -146,6 +146,8 @@ describe("V1 review documentation readiness", () => {
     );
     expect(ciWorkflow).toContain('PLAYWRIGHT_SKIP_WEB_SERVER: "true"');
     expect(ciWorkflow).toContain("Upload Playwright diagnostics");
+    expect(walkthrough).toMatch(/development-auth smoke server/i);
+    expect(localDevelopment).toMatch(/development-auth smoke server/i);
     expect(ciWorkflow).not.toContain(
       "rm -rf .next && corepack pnpm exec next dev",
     );
