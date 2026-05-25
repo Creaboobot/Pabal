@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { HeartPulse } from "lucide-react";
+import { ArrowRight, HeartPulse } from "lucide-react";
 
 import { CockpitCard } from "@/components/cards/cockpit-card";
 import { EmptyState } from "@/components/states/empty-state";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   formatRelationshipDate,
   relationshipHealthSignalLabel,
@@ -37,6 +38,11 @@ export function RelationshipAttentionBoard({
           <div className="grid gap-3">
             {items.map((item) => {
               const primaryReason = item.reasons[0];
+              const relationshipHref = entityHref(item);
+              const sourceHref =
+                primaryReason?.href && primaryReason.href !== relationshipHref
+                  ? primaryReason.href
+                  : null;
 
               return (
                 <article
@@ -47,7 +53,7 @@ export function RelationshipAttentionBoard({
                     <div className="min-w-0">
                       <Link
                         className="rounded-sm font-semibold text-foreground outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
-                        href={entityHref(item)}
+                        href={relationshipHref}
                       >
                         {item.entityLabel}
                       </Link>
@@ -76,6 +82,25 @@ export function RelationshipAttentionBoard({
                       </Badge>
                     ) : null}
                   </div>
+                  {sourceHref ? (
+                    <Button
+                      asChild
+                      className="mt-3 w-fit"
+                      size="sm"
+                      variant="ghost"
+                    >
+                      <Link
+                        aria-label={`Open related record for ${item.entityLabel}`}
+                        href={sourceHref}
+                      >
+                        Open related record
+                        <ArrowRight
+                          aria-hidden="true"
+                          className="ml-2 size-4"
+                        />
+                      </Link>
+                    </Button>
+                  ) : null}
                 </article>
               );
             })}

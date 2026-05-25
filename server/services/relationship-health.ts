@@ -352,7 +352,7 @@ function latestInteraction(facts: RelationshipHealthFacts) {
   return null;
 }
 
-function shouldShowNeedReviewReason(
+function shouldShowNeedReason(
   entity: RelationshipHealthFacts["entity"],
   need: NeedFact,
 ) {
@@ -461,7 +461,7 @@ function buildReasons(facts: RelationshipHealthFacts, now: Date) {
   for (const need of facts.needs) {
     if (
       isNeedReviewDue(need, now) &&
-      shouldShowNeedReviewReason(facts.entity, need)
+      shouldShowNeedReason(facts.entity, need)
     ) {
       reasons.push({
         date: need.reviewAfter,
@@ -475,6 +475,10 @@ function buildReasons(facts: RelationshipHealthFacts, now: Date) {
         severity: needReviewSeverity(need.priority),
         type: "DUE_NEED_REVIEW",
       });
+      continue;
+    }
+
+    if (!shouldShowNeedReason(facts.entity, need)) {
       continue;
     }
 
@@ -740,12 +744,23 @@ function attentionSort(first: RelationshipHealth, second: RelationshipHealth) {
 }
 
 function hasAttentionValue(health: RelationshipHealth) {
+  const hasSourceLinkedAction = health.reasons.some(
+    (reason) =>
+      reason.type === "OVERDUE_TASK" ||
+      reason.type === "UPCOMING_TASK" ||
+      reason.type === "OPEN_TASK" ||
+      reason.type === "OVERDUE_COMMITMENT" ||
+      reason.type === "UPCOMING_COMMITMENT" ||
+      reason.type === "OPEN_COMMITMENT" ||
+      reason.type === "DUE_NEED_REVIEW" ||
+      reason.type === "PENDING_AI_PROPOSAL",
+  );
+
   return (
-    health.signal !== "UNKNOWN" ||
-    health.counts.openTasks > 0 ||
-    health.counts.openCommitments > 0 ||
-    health.reasons.some((reason) => reason.type === "DUE_NEED_REVIEW") ||
-    health.counts.pendingProposals > 0
+    health.signal === "NEEDS_ATTENTION" ||
+    health.signal === "STALE" ||
+    health.signal === "DORMANT" ||
+    hasSourceLinkedAction
   );
 }
 

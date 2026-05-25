@@ -219,6 +219,9 @@ stale, dormant, or needs attention. It does not write scores, mutate existing
 recommendations, call AI providers, send notifications, or run background jobs.
 Due or past Need `reviewAfter` dates are treated as bounded deterministic
 relationship attention reasons; future review dates are not urgent.
+The Today board stays bounded to actionable or stale/dormant signals: recent
+active or warm context alone remains visible on person/company detail pages but
+does not consume Today attention slots.
 
 The thresholds are internal V1 constants:
 
