@@ -142,7 +142,7 @@ describe("V1 review documentation readiness", () => {
     expect(regression).toMatch(/Docker and Compose steps/i);
 
     expect(ciWorkflow).toContain(
-      "corepack pnpm exec next start --hostname 127.0.0.1 --port 3100",
+      "pnpm exec next start --hostname 127.0.0.1 --port 3100",
     );
     expect(ciWorkflow).toContain('PLAYWRIGHT_SKIP_WEB_SERVER: "true"');
     expect(ciWorkflow).toContain("Upload Playwright diagnostics");

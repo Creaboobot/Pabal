@@ -204,8 +204,8 @@ not safely normalize arbitrary old application data; if a non-demo row creates
 an unsafe uniqueness conflict, use a fresh disposable local database for review.
 CI applies migrations with `prisma:deploy`, seeds deterministic demo data with
 `SEED_DEMO_DATA=true`, starts the already-created production build with
-`corepack pnpm exec next start --hostname 127.0.0.1 --port 3100`, and then runs
-the browser suite with `PLAYWRIGHT_SKIP_WEB_SERVER=true`.
+`pnpm exec next start --hostname 127.0.0.1 --port 3100`, and then runs the
+browser suite with `PLAYWRIGHT_SKIP_WEB_SERVER=true`.
 
 ## Voice Transcription And Review
 
