@@ -45,7 +45,9 @@ Review:
   commitments;
 - the commitment ledger remaining reachable without competing with Tasks;
 - deterministic relationship attention with source-linked reasons, including
-  due Need review dates where present.
+  due Need review dates where present;
+- recent active or warm relationships without linked actions staying out of the
+  Today attention board.
 
 Boundary: no notifications, reminder delivery, background jobs, AI
 recommendations, or persisted relationship scores.

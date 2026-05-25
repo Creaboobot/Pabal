@@ -1287,6 +1287,11 @@ describe("protected app routes", () => {
       }).length,
     ).toBeGreaterThan(0);
     expect(
+      screen.getByRole("link", {
+        name: `Open related record for ${personProfile.displayName}`,
+      }),
+    ).toHaveAttribute("href", "/tasks/task_test_1");
+    expect(
       screen.getByRole("heading", { level: 2, name: "Suggested updates" }),
     ).toBeInTheDocument();
     expect(

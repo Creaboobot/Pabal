@@ -342,6 +342,11 @@ meetings/notes, and stale or dormant relationship context. Future
 `Need.reviewAfter` dates are not urgent. Legacy introduction suggestion records
 may remain in the database but are not surfaced as user-facing relationship
 attention reasons.
+Today only surfaces relationships with direct attention value, such as linked
+tasks, commitments, due Need review dates, pending Suggested updates, or
+stale/dormant relationship context. Active or warm recent context without a
+source-linked action remains available on the detail card instead of crowding
+the Today board.
 
 Existing stored `Person.relationshipStatus` and
 `Person.relationshipTemperature` remain unchanged. Step 10B-1 does not add AI

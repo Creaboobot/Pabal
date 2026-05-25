@@ -263,4 +263,35 @@ describe("relationship health computation", () => {
       "DUE_NEED_REVIEW",
     );
   });
+
+  it("suppresses company duplicate reasons for person-linked needs", () => {
+    const companyHealth = buildRelationshipHealth(
+      baseFacts({
+        entity: {
+          id: "company_1",
+          label: "Nordic Industrials",
+          type: "COMPANY",
+        },
+        needCount: 1,
+        needs: [
+          {
+            companyId: "company_1",
+            id: "need_person_company",
+            personId: "person_1",
+            priority: "HIGH",
+            reviewAfter: new Date("2026-04-26T00:00:00.000Z"),
+            title: "Review shared relationship need",
+          },
+        ],
+      }),
+      { now },
+    );
+
+    expect(companyHealth.reasons.map((reason) => reason.type)).not.toContain(
+      "DUE_NEED_REVIEW",
+    );
+    expect(companyHealth.reasons.map((reason) => reason.type)).not.toContain(
+      "ACTIVE_NEED",
+    );
+  });
 });

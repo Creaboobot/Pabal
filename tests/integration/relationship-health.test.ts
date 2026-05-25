@@ -202,9 +202,11 @@ describeWithDatabase("relationship health why-now signals", () => {
       expect.arrayContaining([
         "UPCOMING_TASK",
         "UPCOMING_COMMITMENT",
-        "ACTIVE_NEED",
         "ACTIVE_CAPABILITY",
       ]),
+    );
+    expect(health?.reasons.map((reason) => reason.type)).not.toContain(
+      "ACTIVE_NEED",
     );
   });
 
@@ -230,6 +232,32 @@ describeWithDatabase("relationship health why-now signals", () => {
     expect(board.items.map((item) => item.entityId)).not.toContain(
       second.company.id,
     );
+  });
+
+  it("keeps recent context-only relationships off the Today attention board", async () => {
+    const context = await createTenantContext("recent-only-health@example.com");
+    const person = await createTenantPerson(context, {
+      displayName: "Recent Only Person",
+    });
+    const meeting = await createTenantMeeting(context, {
+      occurredAt: yesterday,
+      title: "Recent context meeting",
+    });
+
+    await createTenantMeetingParticipant(context, {
+      meetingId: meeting.id,
+      personId: person.id,
+    });
+
+    const personHealth = await getTenantPersonRelationshipHealth(
+      context,
+      person.id,
+      { now },
+    );
+    const board = await getTenantRelationshipAttentionBoard(context, { now });
+
+    expect(personHealth?.signal).toBe("ACTIVE");
+    expect(board.items.map((item) => item.entityId)).not.toContain(person.id);
   });
 
   it("surfaces due Need review dates without future urgency or duplicate company cards", async () => {
@@ -285,6 +313,9 @@ describeWithDatabase("relationship health why-now signals", () => {
     ).not.toContain("DUE_NEED_REVIEW");
     expect(companyHealth?.reasons.map((reason) => reason.type)).not.toContain(
       "DUE_NEED_REVIEW",
+    );
+    expect(companyHealth?.reasons.map((reason) => reason.type)).not.toContain(
+      "ACTIVE_NEED",
     );
     expect(board.items.map((item) => item.entityId)).toContain(person.id);
     expect(board.items.map((item) => item.entityId)).not.toContain(company.id);
