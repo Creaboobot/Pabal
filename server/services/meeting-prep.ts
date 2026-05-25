@@ -226,9 +226,9 @@ function entityHref(entityType: SourceEntityType, entityId: string) {
 function entityLabel(entityType: SourceEntityType, entityId: string) {
   switch (entityType) {
     case "AI_PROPOSAL":
-      return "AI proposal";
+      return "Suggested update";
     case "AI_PROPOSAL_ITEM":
-      return "AI proposal item";
+      return "Suggested update item";
     case "CAPABILITY":
       return "Capability";
     case "COMMITMENT":
@@ -238,7 +238,7 @@ function entityLabel(entityType: SourceEntityType, entityId: string) {
     case "COMPANY_AFFILIATION":
       return "Company affiliation";
     case "INTRODUCTION_SUGGESTION":
-      return "Legacy internal record";
+      return "Retired relationship suggestion";
     case "MEETING":
       return "Meeting";
     case "MEETING_PARTICIPANT":

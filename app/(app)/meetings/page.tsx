@@ -43,7 +43,7 @@ export default async function MeetingsPage() {
             </Link>
           </Button>
         }
-        description="Manual meeting memory, participants, and source metadata before later note and AI workflows."
+        description="Meeting memory, participants, notes, and source context for preparation and follow-up."
         eyebrow="Relationship memory"
         title="Meetings"
       />
@@ -54,7 +54,8 @@ export default async function MeetingsPage() {
         value={meetings.length}
       >
         <p className="text-sm leading-6 text-muted-foreground">
-          Tenant-scoped meetings visible in this workspace.
+          Recent meetings stay linked to participants, notes, and prep context
+          in this workspace.
         </p>
       </CockpitCard>
 
@@ -74,7 +75,7 @@ export default async function MeetingsPage() {
               </Link>
             </Button>
           }
-          description="Create a manual meeting record to preserve context, participants, and source metadata."
+          description="Create a meeting to preserve participants, notes, and follow-up context."
           icon={CalendarDays}
           title="No meetings yet"
         />

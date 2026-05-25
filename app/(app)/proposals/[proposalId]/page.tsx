@@ -90,8 +90,8 @@ export default async function ProposalDetailPage({
               <Badge variant="outline">{proposal.items.length} items</Badge>
             </div>
             <p className="rounded-md border border-border bg-muted p-3 text-sm leading-6 text-muted-foreground">
-              Approval is status-only in Step 9. It does not apply patches,
-              create records, call AI providers, or mutate target records.
+              Approving an item records your review decision only. Use a
+              separate task or meeting form when you want to act on it.
             </p>
           </div>
         </CockpitCard>
@@ -266,8 +266,8 @@ export default async function ProposalDetailPage({
               className="mt-0.5 size-5 text-primary"
             />
             <p className="text-sm leading-6 text-muted-foreground">
-              Approved items are recorded as conceptually valid, ready for a
-              later explicit application step.
+              Approved items stay in the review history until you choose a
+              separate action.
             </p>
           </div>
         </CockpitCard>

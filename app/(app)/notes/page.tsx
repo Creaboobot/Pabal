@@ -49,9 +49,8 @@ export default async function NotesPage() {
         value={notes.length}
       >
         <p className="text-sm leading-6 text-muted-foreground">
-          Notes are listed newest first and remain scoped to the active
-          workspace. This index does not run AI summaries, semantic search, or
-          imports.
+          Notes are listed newest first and remain linked to the people,
+          companies, meetings, and source context they came from.
         </p>
       </CockpitCard>
 

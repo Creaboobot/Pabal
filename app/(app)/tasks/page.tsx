@@ -135,9 +135,8 @@ export default async function TasksPage() {
               className="mt-0.5 size-5 text-primary"
             />
             <p className="text-sm leading-6 text-muted-foreground">
-              This page combines existing tasks and commitments for review
-              only. It does not create tasks from commitments, send reminders,
-              or run background jobs.
+              This page brings follow-ups and commitments into one review
+              queue while keeping each source record intact.
             </p>
           </div>
           <Button asChild className="w-fit" size="sm" variant="outline">

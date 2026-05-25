@@ -1366,7 +1366,7 @@ describe("protected app routes", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Review boundary")).toBeInTheDocument();
     expect(
-      screen.getByText(/Approval means the item is conceptually accepted/i),
+      screen.getByText(/Approving an item records your review decision only/i),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: "Proposals" }),
@@ -1440,9 +1440,8 @@ describe("protected app routes", () => {
       "href",
       "/people/person_test_1",
     );
-    expect(
-      screen.getByText(/uses no AI, embeddings, pgvector, semantic ranking/),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Workspace lookup")).toBeInTheDocument();
+    expect(screen.queryByText(/pgvector|semantic ranking/i)).not.toBeInTheDocument();
     expect(screen.getAllByText("Suggested updates").length).toBeGreaterThan(0);
     expect(
       screen.getByRole("link", { name: /Suggested follow-up/ }),
@@ -1479,6 +1478,9 @@ describe("protected app routes", () => {
       "href",
       "/capture/meeting",
     );
+    expect(
+      screen.getByRole("link", { name: "Review suggested updates" }),
+    ).toHaveAttribute("href", "/proposals");
     expect(screen.getByRole("link", { name: "Create note" })).toHaveAttribute(
       "href",
       "/notes/new",
