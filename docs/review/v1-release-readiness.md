@@ -1,6 +1,7 @@
 # V1 Release Readiness
 
-Status: green - ready for human V1 review.
+Status: green - ready for the next human V1 test cycle after Task 14 review
+handoff is merged and the managed host is updated to latest `main`.
 
 This report records the Step 15C release-readiness pass after the V1 demo data,
 documentation refresh, and signed-in Playwright smoke coverage were merged.
@@ -19,6 +20,8 @@ Current core workflow regression evidence is recorded in
 [`single-user-core-regression-task-12.md`](single-user-core-regression-task-12.md).
 Current data safety evidence is recorded in
 [`data-safety-task-13.md`](data-safety-task-13.md).
+The final single-user release cutover decision is recorded in
+[`single-user-release-cutover-task-14.md`](single-user-release-cutover-task-14.md).
 
 ## Route And Navigation Findings
 
@@ -88,7 +91,9 @@ V1 deliberately does not include:
 
 ## Recommendation
 
-Pabal is ready for human V1 review and local/demo deployment.
+Pabal is ready for human V1 review and local/demo deployment after the Task 14
+cutover handoff has been reviewed and the managed host has been updated through
+the release runbook.
 
 Remaining limitations are intentional V1 boundaries and should stay out of
 release-readiness hardening unless separately approved.

@@ -194,4 +194,30 @@ describe("V1 review documentation readiness", () => {
     expect(backupScript).not.toContain("Write-Host $sourceUrl");
     expect(backupScript).not.toContain("Write-Host $restoreUrl");
   });
+
+  it("records the final single-user release cutover decision", () => {
+    const releaseReadiness = readRepoFile(
+      "docs/review/v1-release-readiness.md",
+    );
+    const cutover = readRepoFile(
+      "docs/review/single-user-release-cutover-task-14.md",
+    );
+
+    expect(releaseReadiness).toContain(
+      "single-user-release-cutover-task-14.md",
+    );
+    expect(cutover).toContain(
+      "Capture source memory -> review Suggested updates -> act through Tasks, Meetings, and Relationship attention",
+    );
+    expect(cutover).toMatch(/release candidate ready for human testing/i);
+    expect(cutover).toContain("87dc98ca10aef5b57f17631e7e606ddae9dee8b1");
+    expect(cutover).toContain("Foundation checks job passed");
+    expect(cutover).toContain("check-production-health.ps1");
+    expect(cutover).toContain("http://pabal.creabooboard.win/api/health");
+    expect(cutover).toMatch(/go with operational deferrals/i);
+    expect(cutover).toMatch(/does not bypass the review gate/i);
+    expect(cutover).toMatch(/managed host is updated to\s+latest `main`/i);
+    expect(cutover).toMatch(/No scraping, headless\s+navigation/i);
+    expect(cutover).toMatch(/not a product retention\s+policy/i);
+  });
 });
