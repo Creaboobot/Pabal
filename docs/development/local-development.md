@@ -205,7 +205,8 @@ an unsafe uniqueness conflict, use a fresh disposable local database for review.
 CI applies migrations with `prisma:deploy`, seeds deterministic demo data with
 `SEED_DEMO_DATA=true`, starts the already-created production build with
 `pnpm exec next start --hostname 127.0.0.1 --port 3100`, and then runs the
-browser suite with `PLAYWRIGHT_SKIP_WEB_SERVER=true`.
+browser suite with `PLAYWRIGHT_SKIP_WEB_SERVER=true`. The CI `next start`
+process also sets `AUTH_TRUST_HOST=true` for the local runner host only.
 
 ## Voice Transcription And Review
 
