@@ -112,4 +112,26 @@ describe("V1 review documentation readiness", () => {
     expect(calibration).toContain("--no-audio");
     expect(calibration).toMatch(/expected-keyword coverage/i);
   });
+
+  it("records the single-user core regression pass evidence", () => {
+    const releaseReadiness = readRepoFile("docs/review/v1-release-readiness.md");
+    const regression = readRepoFile(
+      "docs/review/single-user-core-regression-task-12.md",
+    );
+
+    expect(releaseReadiness).toContain(
+      "single-user-core-regression-task-12.md",
+    );
+    expect(regression).toContain(
+      "Capture source memory -> review Suggested updates -> act through Tasks, Meetings, and Relationship attention",
+    );
+    expect(regression).toMatch(/corepack pnpm check` passed/i);
+    expect(regression).toMatch(/382 tests/i);
+    expect(regression).toMatch(/corepack pnpm test:e2e` passed with 30 mobile Playwright tests/i);
+    expect(regression).toMatch(/next start` on `127\.0\.0\.1:3122`/i);
+    expect(regression).toMatch(/No blocking core workflow regression was found/i);
+    expect(regression).toContain("LinkedIn automation");
+    expect(regression).toMatch(/No scraping, browser/i);
+    expect(regression).toMatch(/Suggested updates remain review-only/i);
+  });
 });

@@ -15,6 +15,9 @@ documentation refresh, and signed-in Playwright smoke coverage were merged.
 - Security and privacy boundaries for auth, providers, exports, governance, and
   archive controls.
 
+Current core workflow regression evidence is recorded in
+[`single-user-core-regression-task-12.md`](single-user-core-regression-task-12.md).
+
 ## Route And Navigation Findings
 
 - Primary navigation points to active V1 routes: Today, Capture, People,
