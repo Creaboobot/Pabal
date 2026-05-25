@@ -1772,6 +1772,9 @@ describe("protected app routes", () => {
     expect(
       screen.getByText(/suggested update status stays unchanged/i),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Suggested update" }),
+    ).toHaveAttribute("href", `/proposals/${proposalProfile.id}`);
     expect(screen.getByLabelText("Meeting form")).toBeInTheDocument();
   });
 
@@ -1828,6 +1831,9 @@ describe("protected app routes", () => {
     expect(
       screen.getByText(/suggested update status stays unchanged/i),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Suggested update" }),
+    ).toHaveAttribute("href", `/proposals/${proposalProfile.id}`);
     expect(screen.getByLabelText("Task form")).toBeInTheDocument();
   });
 

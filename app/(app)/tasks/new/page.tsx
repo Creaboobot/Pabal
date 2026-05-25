@@ -1,7 +1,10 @@
 import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
 import { PageHeader } from "@/components/app/page-header";
 import { CockpitCard } from "@/components/cards/cockpit-card";
+import { Button } from "@/components/ui/button";
 import { TaskForm } from "@/modules/tasks/components/task-form";
 import { getTenantAIProposalItemTaskConversionDraft } from "@/server/services/ai-proposal-conversions";
 import { TenantScopedEntityNotFoundError } from "@/server/services/relationship-entities";
@@ -85,6 +88,18 @@ export default async function NewTaskPage({ searchParams }: NewTaskPageProps) {
   return (
     <div className="space-y-6">
       <PageHeader
+        actions={
+          conversionDraft ? (
+            <Button asChild variant="ghost">
+              <Link
+                href={`/proposals/${conversionDraft.initialValues.sourceAIProposalId}`}
+              >
+                <ArrowLeft aria-hidden="true" className="mr-2 size-4" />
+                Suggested update
+              </Link>
+            </Button>
+          ) : null
+        }
         description={
           conversionDraft
             ? "Review and edit the task before creating it. The suggested update status stays unchanged."
