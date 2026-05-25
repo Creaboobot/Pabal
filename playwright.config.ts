@@ -3,6 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 const authFile = "tests/e2e/.auth/demo-user.json";
 const isCi = Boolean(process.env.CI);
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3100";
+const skipWebServer = process.env.PLAYWRIGHT_SKIP_WEB_SERVER === "true";
 const webServerCommand =
   process.env.PLAYWRIGHT_WEB_SERVER_COMMAND ??
   "corepack pnpm exec next dev --hostname 127.0.0.1 --port 3100";
@@ -17,21 +18,26 @@ export default defineConfig({
     baseURL,
     trace: "on-first-retry",
   },
-  webServer: {
-    command: webServerCommand,
-    env: {
-      AUTH_SECRET: "playwright-local-smoke-test-secret",
-      BILLING_PROVIDER: "disabled",
-      ENABLE_DEV_AUTH: "true",
-      MICROSOFT_GRAPH_PROVIDER: "disabled",
-      NEXT_TELEMETRY_DISABLED: "1",
-      SPEECH_TO_TEXT_PROVIDER: "mock",
-      TRANSCRIPT_STRUCTURING_PROVIDER: "mock",
-    },
-    url: baseURL,
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
+  ...(skipWebServer
+    ? {}
+    : {
+        webServer: {
+          command: webServerCommand,
+          env: {
+            AUTH_SECRET: "playwright-local-smoke-test-secret",
+            BILLING_PROVIDER: "disabled",
+            ENABLE_DEV_AUTH: "true",
+            MICROSOFT_GRAPH_PROVIDER: "disabled",
+            NEXT_TELEMETRY_DISABLED: "1",
+            SPEECH_TO_TEXT_PROVIDER: "mock",
+            TRANSCRIPT_STRUCTURING_PROVIDER: "mock",
+          },
+          url: baseURL,
+          reuseExistingServer: false,
+          timeout: 120_000,
+        },
+      }
+  ),
   projects: [
     {
       name: "unauth-mobile-chromium",

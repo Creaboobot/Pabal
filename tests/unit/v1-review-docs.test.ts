@@ -112,4 +112,46 @@ describe("V1 review documentation readiness", () => {
     expect(calibration).toContain("--no-audio");
     expect(calibration).toMatch(/expected-keyword coverage/i);
   });
+
+  it("records the single-user core regression pass evidence", () => {
+    const ciWorkflow = readRepoFile(".github/workflows/ci.yml");
+    const releaseReadiness = readRepoFile("docs/review/v1-release-readiness.md");
+    const walkthrough = readRepoFile("docs/review/v1-review-walkthrough.md");
+    const localDevelopment = readRepoFile("docs/development/local-development.md");
+    const regression = readRepoFile(
+      "docs/review/single-user-core-regression-task-12.md",
+    );
+
+    expect(releaseReadiness).toContain(
+      "single-user-core-regression-task-12.md",
+    );
+    expect(regression).toContain(
+      "Capture source memory -> review Suggested updates -> act through Tasks, Meetings, and Relationship attention",
+    );
+    expect(regression).toMatch(/corepack pnpm check` passed/i);
+    expect(regression).toMatch(/382 unit\/integration tests/i);
+    expect(regression).toContain("pabal_task12_regression_0525");
+    expect(regression).toContain("pabal_task12_e2e_retry_0525");
+    expect(regression).toMatch(/corepack pnpm test:e2e` passed with 30 mobile Playwright tests/i);
+    expect(regression).toMatch(/next start` on `127\.0\.0\.1:3122`/i);
+    expect(regression).toMatch(/No blocking core workflow regression was found/i);
+    expect(regression).toContain("LinkedIn automation");
+    expect(regression).toMatch(/No scraping, browser/i);
+    expect(regression).toMatch(/Suggested updates remain review-only/i);
+    expect(regression).toMatch(/latest PR CI/i);
+    expect(regression).toMatch(/Docker and Compose steps/i);
+
+    expect(ciWorkflow).toContain(
+      "pnpm exec next dev --hostname 127.0.0.1 --port 3100",
+    );
+    expect(ciWorkflow).toContain('PLAYWRIGHT_SKIP_WEB_SERVER: "true"');
+    expect(ciWorkflow).toContain("Upload Playwright diagnostics");
+    expect(walkthrough).toMatch(/development-auth smoke server/i);
+    expect(localDevelopment).toMatch(/development-auth smoke server/i);
+    expect(ciWorkflow).not.toContain(
+      "rm -rf .next && corepack pnpm exec next dev",
+    );
+    expect(walkthrough).toMatch(/CI[\s\S]*pnpm exec next dev/i);
+    expect(localDevelopment).toMatch(/CI[\s\S]*pnpm exec next dev/i);
+  });
 });

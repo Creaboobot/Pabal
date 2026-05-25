@@ -31,9 +31,12 @@ docker compose ps
 docker compose down -v
 ```
 
-Playwright is configured for local smoke testing with `pnpm test:e2e`, but it is
-not part of CI yet so the scaffold workflow does not depend on browser downloads
-or dev-server startup timing.
+Playwright is configured for local smoke testing with `pnpm test:e2e`, and CI
+also runs the mobile smoke suite after production build and deterministic V1
+demo seeding. Local smoke uses `next dev`; CI keeps the production build as a
+separate gate, starts an explicit development-auth smoke server with
+`pnpm exec next dev`, then runs Playwright with `PLAYWRIGHT_SKIP_WEB_SERVER=true`
+before the Docker and Docker Compose gates.
 
 For dependency hygiene, run:
 

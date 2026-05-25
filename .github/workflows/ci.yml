@@ -94,8 +94,63 @@ jobs:
           SEED_DEMO_DATA: "true"
         run: pnpm prisma:seed
 
+      - name: Start Playwright web server
+        env:
+          AUTH_SECRET: playwright-local-smoke-test-secret
+          BILLING_PROVIDER: disabled
+          MICROSOFT_GRAPH_PROVIDER: disabled
+          SPEECH_TO_TEXT_PROVIDER: mock
+          TRANSCRIPT_STRUCTURING_PROVIDER: mock
+        run: |
+          set -euo pipefail
+
+          pnpm exec next dev --hostname 127.0.0.1 --port 3100 > playwright-server.log 2>&1 &
+          echo "$!" > playwright-server.pid
+
+          for attempt in {1..60}; do
+            if curl --fail --silent --show-error http://127.0.0.1:3100/api/health >/tmp/pabal-playwright-health.json; then
+              echo "Playwright web server is healthy"
+              cat /tmp/pabal-playwright-health.json
+              exit 0
+            fi
+
+            if ! kill -0 "$(cat playwright-server.pid)" 2>/dev/null; then
+              echo "Playwright web server exited before becoming healthy"
+              cat playwright-server.log
+              exit 1
+            fi
+
+            echo "Waiting for Playwright web server health check: attempt $attempt"
+            sleep 2
+          done
+
+          echo "Playwright web server did not become healthy in time"
+          cat playwright-server.log
+          exit 1
+
       - name: Playwright smoke tests
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:3100
+          PLAYWRIGHT_SKIP_WEB_SERVER: "true"
         run: pnpm test:e2e
+
+      - name: Stop Playwright web server
+        if: always()
+        run: |
+          if [ -f playwright-server.pid ]; then
+            kill "$(cat playwright-server.pid)" 2>/dev/null || true
+          fi
+
+      - name: Upload Playwright diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-diagnostics
+          path: |
+            playwright-server.log
+            test-results/**
+            playwright-report/**
+          if-no-files-found: ignore
 
       - name: Docker build
         run: docker build .
